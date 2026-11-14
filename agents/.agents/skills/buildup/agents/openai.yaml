@@ -1,0 +1,4 @@
+interface:
+  display_name: "BuildUp"
+  short_description: "Improve UI through independent review rounds"
+  default_prompt: "Use $buildup to improve the UI surface I specify through graded rounds and annotated before/after evidence."

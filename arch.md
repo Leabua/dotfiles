@@ -76,7 +76,9 @@ Add `HandlePowerKey=ignore` to `/etc/systemd/logind.conf` so the power key opens
 ```
 git clone https://github.com/Leabua/dotfiles.git ~/dotfiles
 cd ~/dotfiles
-stow zsh ghostty tmux nvim niri hypr quickshell matugen gtk btop fastfetch herdr satty starship zed wallpapers
+mkdir -p ~/.pi/agent ~/.claude/skills
+stow zsh ghostty tmux nvim niri hypr quickshell matugen gtk btop fastfetch herdr herdr-app claude pi agents satty starship zed wallpapers
+stow -d agents/.agents -t ~/.claude/skills skills
 ~/dotfiles/scripts/quickshell-icons   # builds the "Quickshell" icon theme
 ```
 
