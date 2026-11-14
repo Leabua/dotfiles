@@ -34,6 +34,12 @@ if [[ ${HERDR_ENV:-} == 1 ]]; then
   fi
 fi
 
+# Herdr leaves Kitty images (e.g. from pi's transcript) pinned on screen
+# after `clear` wipes scrollback, so delete them explicitly as well.
+if [[ -n ${HC_TERMINAL_ID:-} ]]; then
+  clear() { command clear "$@"; printf '\e_Ga=d,d=A,q=2\e\\' }
+fi
+
 # Source a file only if it exists, so a missing plugin doesn't break the shell.
 _src() { [[ -r $1 ]] && source "$1" }
 

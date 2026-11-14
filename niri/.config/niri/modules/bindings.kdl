@@ -8,7 +8,7 @@ binds {
     Mod+P { spawn-sh "~/dotfiles/scripts/rotate_wallpaper.sh"; }
 
     // generics
-    Mod+Return { spawn "ghostty"; }
+    Mod+Return { spawn "~/.local/bin/herdr-app"; }
     Mod+Shift+O { spawn "obsidian"; }
     Mod+E { spawn "thunar"; }
     Mod+B { spawn "zen-beta"; }

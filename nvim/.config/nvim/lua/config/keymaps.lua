@@ -73,7 +73,11 @@ keymap("n", "<leader>ba", "<cmd>%bd|e#|bd#<cr>", { desc = "Close all other buffe
 -- close current  buffers
 keymap("n", "<leader>bd", "<cmd>bd<cr>", { desc = "Close current bugger" })
 
+-- herdr-app (desktop): splits as panes over RPC, see lua/config/herdr.lua
+require("config.herdr")
+
 -- Smart pane navigation: alt+h/j/k/l move between nvim splits and herdr panes.
+-- (Used by the herdr TUI; herdr-app keeps alt+hjkl for itself.)
 local herdr_dir = { h = "left", j = "down", k = "up", l = "right" }
 
 local function herdr_nav(dir)
