@@ -56,7 +56,7 @@
     "ctrl-shift-w": "tab.close",
     "ctrl-shift-x": "pane.close",
     "ctrl-shift-z": "pane.zoom",
-    "ctrl-shift-l": "layout.switch",
+    "ctrl-shift-l": "theme-cycler.next",
     "f2": "tab.rename",
     "shift-f2": "space.rename",
     "alt-\\": "pane.split:right",

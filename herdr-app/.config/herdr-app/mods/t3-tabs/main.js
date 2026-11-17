@@ -25,18 +25,6 @@ const ROW_PX = 40;
 const reviewToggle = (node) => Boolean(node?.content?.mod === "pulls-review" && node.content.props?.toggle) || (node?.children ?? []).some(reviewToggle);
 const findNode = (node, id) => node?.id === id ? node : (node?.children ?? []).reduce((found, c) => found ?? findNode(c, id), undefined);
 
-// What the hidden sidebar's toggle counts, as the selected sidebar shows it. In the Inbox an agent settled there isn't news
-// while it stays settled, and a snoozed one, until it wakes, isn't news either, working or done; while it or what's under it
-// needs the person it shows there, so it counts here too. In Lists either only loses its done dot.
-function awake(st, under, inbox) {
-  const now = Date.now(), byAddress = new Map(terminals().map((k) => [k.address, k]));
-  return agents().filter((a) => {
-    const k = byAddress.get(a.address), s = st(a);
-    if (!inbox) return !(s === "done" && notNews(k, a.status, under(a.address)));
-    return s === "blocked" || (!stillSettled(k, a.status, under(a.address)) && !(Number(k?.labels?.snoozed) > now));
-  });
-}
-
 // "Needs you", drawn as the agents list and pane headers draw it.
 const blockedMark = (t) => div().size(14).flex_none().rounded(4).bg(t.blocked + "26").text_size(11).font_bold().text_color(t.blocked).flex().items_center().justify_center().child("!");
 const mark = (t, s) => s === "working" ? svg("mods/workspace-chrome/spinner.svg").size(12).flex_none().text_color(t.working).spin(900)
@@ -269,7 +257,7 @@ export default class Tabs extends View {
     const walked = shown.findIndex(c => within(this, [`tab-${c.id}`, `close-${c.id}`]));
     const room = this.room ?? 0, i = walked >= 0 ? walked : shown.findIndex(c => c.active), width = (c) => widths.get(c.id);
     const key = `${shown[i]?.id}:${i}:${room}:${i >= 0 ? width(shown[i]) : 0}`;
-    // A rule or a zoomed tab's panes has no name of its own to wait for.
+    // A rule or a grouped tab's panes has no name of its own to wait for.
     if (i >= 0 && room > 0 && key !== this.revealed && shown.every(c => c.rule || c.group || this.nameW[c.id])) {
       this.revealed = key;
       const left = shown.slice(0, i).reduce((sum, c) => sum + width(c) + TAB_GAP, 0), right = left + width(shown[i]);
@@ -283,18 +271,13 @@ export default class Tabs extends View {
     return this.strip;
   }
 
-  // With the sidebar hidden, its toggle also says how the agents are doing, with the sidebar's own marks.
-  // Idle agents aren't counted: nothing to look at. The counts are 12, the tab bar's, in the 28px button's 14.
-  sidebarToggle(t, stopPress, live, st) {
-    const counts = ["blocked", "working", "done"].map(s => [s, live.filter(a => st(a) === s).length]).filter(([, n]) => n > 0);
-    const words = { blocked: "needing you", working: "working", done: "done" };
-    const summary = counts.map(([s, n]) => `${n} ${words[s]}`).join(" · ");
+  // With the sidebar hidden, its toggle is just the way back: the tabs' own marks already say how the agents are doing.
+  sidebarToggle(t, stopPress) {
     return tip(this, t, "sidebar-toggle", "Show sidebar", stop(this, t, "sidebar-toggle", drawButton(t, "sidebar-toggle", {
-      size: "sm", wide: counts.length > 0, icon: "mods/t3-tabs/icons/panel-left.svg", label: summary ? `Show sidebar, ${summary}` : "Show sidebar", hot: this.hot === "sidebar-toggle" })
+      size: "sm", icon: "mods/t3-tabs/icons/panel-left.svg", label: "Show sidebar", hot: this.hot === "sidebar-toggle" })
       .mr(8).on_hover(glow(this, "sidebar-toggle"))
       // It goes when the sidebar shows, before the pointer can report leaving it.
-      .on_mouse_down("left", stopPress).on_click(() => { this.hot = null; run("layout.toggle", { id: "sidebar" }); })
-      .children(counts.map(([s, n]) => h_flex().id(`agents-${s}`).gap(4).items_center().child(mark(t, s)).child(div().text_size(12).text_color(t.muted).child(String(n))))), radiusOf("sm")), { action: "layout.toggle:sidebar", below: true });
+      .on_mouse_down("left", stopPress).on_click(() => { this.hot = null; run("layout.toggle", { id: "sidebar" }); }), radiusOf("sm")), { action: "layout.toggle:sidebar", below: true });
   }
 
   // With props.block, sizes that block to `size`: layout.resize, which Herdr keeps with the layout's clicks.
@@ -392,19 +375,22 @@ export default class Tabs extends View {
         : words.includes("done") ? "done"
         : words.includes("working") ? "working" : null;
     };
-    // A zoomed tab with more than one pane shows them, a segment each (paneGroup): in Lists the tab in view; with the Inbox a
-    // program tab in view, or beside the agents in view the panes that aren't theirs, as its agents are in the breadcrumb.
-    const zoomedIn = (tab) => {
-      const mine = ps.filter(p => p.tab === tab), z = mine.find(p => p.zoomed);
-      return mine.length > 1 && z ? { mine, z } : null;
+    // A tab with more than one pane shows them, a segment each (paneGroup): the zoomed one lit, else the pane the
+    // keyboard's on, else the first. In Lists every such tab; with the Inbox a program tab in view, or beside the
+    // agents in view the panes that aren't theirs, as its agents are in the breadcrumb.
+    const panesOf = (tab) => {
+      const mine = ps.filter(p => p.tab === tab);
+      if (mine.length < 2) return null;
+      const f = focused(), z = mine.find(p => p.zoomed) ?? mine.find(p => p.pane === f?.pane) ?? mine[0];
+      return { mine, z };
     };
-    /** @type {any[]} Tabs, zoomed tabs' panes and rules. */
+    /** @type {any[]} Tabs, grouped tabs' panes and rules. */
     const entries = strip.map(c => {
-      const zi = c.active && zoomedIn(c.id);
+      const zi = panesOf(c.id);
       // In Lists it keeps the tab's status mark, as the tab did.
       return { id: c.id, active: c.active, c, group: zi && { panes: zi.mine, z: zi.z, status: inbox ? null : statusOf(c) } };
     });
-    const work = ctx?.tab && !ctx.away ? zoomedIn(ctx.tab) : null;
+    const work = ctx?.tab && !ctx.away ? panesOf(ctx.tab) : null;
     if (ctx) {
       // With the Inbox, a rule between what's the work's (a zoomed tab's other panes, its sub-agents' tabs) and the space's programs.
       const tools = work ? work.mine.filter(p => !every.some(a => a.address === p.terminal)) : [], rule = (n) => ({ id: `rule-${n}`, rule: true });
@@ -532,7 +518,7 @@ export default class Tabs extends View {
         this.strip -= (Math.abs(e.delta.x) > Math.abs(e.delta.y) ? e.delta.x : e.delta.y) / settings().zoom;
         cx.notify();
       })
-      .when(Boolean(sidebar?.hidden), el => el.child(this.sidebarToggle(t, stopPress, awake(st, under, inbox), st)))
+      .when(Boolean(sidebar?.hidden), el => el.child(this.sidebarToggle(t, stopPress)))
       .when(Boolean(notice), el => el.child(notice))
       // The tabs' row, measured whole: with the Inbox the breadcrumb and the strip share it.
       .child(h_flex().id("tab-area").flex_1().min_w(0).h_full().items_center().gap(8)
@@ -650,7 +636,12 @@ export default class Tabs extends View {
         .child(div().size(16).flex_none().flex().items_center().justify_center().child(glyph))
         .child(div().flex_1().min_w(0).truncate().child(label)), 6);
     };
-    return h_flex().id(`group-${e.id}`).w(width).h(24).flex_none().rounded(6).border(1).border_dashed().border_color(t.border).items_center().overflow_hidden()
+    // The active tab's shadow covers the whole group — every pane in it — as a single tab's covers the tab;
+    // filled like an active tab, no dashed outline. Inactive groups keep theirs, and a focused segment still
+    // reads by its words, not a shadow of its own.
+    return h_flex().id(`group-${e.id}`).w(width).h(24).flex_none().rounded(6).items_center().overflow_hidden()
+      .when(Boolean(e.active && e.c), el => el.bg(t.selected))
+      .when(!(e.active && e.c), el => el.border(1).border_dashed().border_color(t.border))
       .children(list.map(segment))
       .when(Boolean(status), el => el.child(div().w(16).flex_none().flex().items_center().justify_center().child(mark(t, status))));
   }

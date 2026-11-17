@@ -25,10 +25,10 @@ const calls = [], space = { id: "s", active: true, tabs: [] }, tab = { id: "b", 
 let part = { part: "end" }, platform = "windows", panelOpen = false;
 const cx = { notify() {}, stop_propagation() {} };
 const env = {
-  View: class {}, div: element, svg: src => { const e = element(); e.src = src; return e; }, image: element, h_flex: element,
+  View: class {}, div: element, svg: src => { const e = element(); e.src = src; return e; }, image: element, h_flex: element, v_flex: element,
   Popup: { new: (_id, trigger) => element().child(trigger) },
   theme: () => t, props: () => part, settings: () => ({ zoom: 1 }), window: () => ({ platform, buttons: true }),
-  spaces: () => [space], agents: () => [], terminals: () => [], panes: () => [], layout: () => ({}), shared: () => null,
+  spaces: () => [space], agents: () => [], terminals: () => [], panes: () => [], layout: () => ({}), shared: () => null, focused: () => ({}),
   sidebarParts: () => ({ stack: { active: "lists" } }), panelState: () => ({ pages: ["files"], page: "files", open: panelOpen }),
   tip: (_view, _t, _id, _label, el) => el, stop: (_view, _t, _id, el) => el, focusRoot: (_view, el) => el,
   glow: (view, id) => on => { view.hot = on ? id : null; }, within: () => false,
@@ -58,10 +58,10 @@ assert.equal(find(tabs.render(), "panel-toggle").style.bg, t.selected);
 platform = "linux";
 root = tabs.render();
 assert.equal(find(root, "minimize").items[0], "−"); assert.equal(find(root, "maximize").items[0], "□");
-const toggle = tabs.sidebarToggle(t, () => {}, [{ status: "done" }], a => a.status);
-assert.equal(toggle.style.h, 28); assert.equal(toggle.style.px, 10); assert.equal(toggle.style.gap, 6);
-assert.equal(toggle.style.w, undefined); assert.ok(find(toggle, "agents-done"));
-assert.equal(tabs.sidebarToggle(t, () => {}, [], a => a.status).style.w, 28, "nothing to count: the 28px square");
+const toggle = tabs.sidebarToggle(t, () => {});
+assert.equal(toggle.style.h, 28); assert.equal(toggle.style.w, 28, "no counts: the 28px square");
+assert.equal(toggle.style.px, undefined); assert.equal(toggle.style.gap, undefined);
+assert.equal(find(toggle, "agents-working"), undefined, "no agent counts on the toggle");
 click(toggle, "sidebar-toggle");
 assert.equal(calls.pop()[0], "layout.toggle");
 part = {};
@@ -76,14 +76,13 @@ assert.equal(find(tabs.render(), "close-b").items.length, 0, "the close icon sti
 const chrome = load(path.join(__dirname, "../t3-chrome"));
 part = { footer: true };
 root = chrome.render();
-for (const id of ["settings", "t3-settings"]) assert.equal(click(root, id).style.h, 32);
-assert.deepEqual(calls.splice(0).map(c => c[0]), ["app.settings", "t3-tabs.settings"]);
+assert.ok(!find(root, "app-update"), "no update button until one is downloaded");
 part = {};
 root = chrome.render();
-for (const id of ["sidebar-toggle"]) assert.equal(click(root, id).style.h, 28);
-assert.deepEqual(calls.splice(0).map(c => c[0]), ["t3-tabs.sidebar", "layout.toggle"]);
+assert.equal(click(root, "home").style.h, 28); assert.equal(click(root, "sidebar-toggle").style.h, 28);
+assert.deepEqual(calls.splice(0).map(c => c[0]), ["t3-tabs.home", "layout.toggle"]);
 part = { part: "panel" };
 root = chrome.render();
 for (const id of ["panel-wide", "panel-close"]) assert.equal(click(root, id).style.h, 24);
 assert.deepEqual(calls.splice(0), [["wide"], ["hide"]]);
-console.log("ok: tab/window/sidebar and chrome buttons use the real helper and preserve their clicks, counts and platform glyphs.");
+console.log("ok: tab/window/sidebar and chrome buttons use the real helper and preserve their clicks and platform glyphs.");

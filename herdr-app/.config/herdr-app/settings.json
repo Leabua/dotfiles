@@ -4,8 +4,8 @@
     "enabled": false
   },
   "font": "Maple Mono NF",
-  "font_size": 16.0,
+  "font_size": 16,
   "font_ligatures": true,
-  "minimum_contrast": 1.0,
+  "minimum_contrast": 1,
   "theme": "terafox"
 }
