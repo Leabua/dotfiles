@@ -17,6 +17,7 @@ import { writeLabel } from "./labels.js";
 import { openMenu } from "./menu.js";
 import { panelState, togglePanel, syncPanel, restorePanel } from "./panel.js";
 import { button as drawButton, radiusOf } from "./button.js";
+import { watchForeground, foregroundName } from "./foreground.js";
 
 const inboxShown = () => sidebarParts(layout()).stack?.active === "inbox";
 // The tab bar's row, as layouts/mine.json has it.
@@ -36,8 +37,17 @@ const TAB_GAP = 4;
 // A tab's name gives way to T3's 144px at most, the active one's to 240px; past that the strip scrolls.
 // Unlike T3's, a tab is 96px at least: a short name (`Pi`) left one too small to aim at.
 const TAB_FLOOR = 144, TAB_ACTIVE = 240, TAB_MIN = 96;
+// In Lists every tab is one width: the least that holds the longest tab whole, up to TAB_FLOOR, shared down to TAB_LEAST when
+// the row runs short (past that the strip scrolls). A tab's own: 6 padding, the 16 icon slot (× over it on hover), 2, its
+// name, its pane squares, its status mark's 2 + 4 + 16 only if it has one, and 8.
+const TAB_LEAST = 72;
+const EVEN_CHROME = 6 + 16 + 2 + 8, MARK_SLOT = 2 + 4 + 16;
 // A tab around its name: padding, the icon's slot, the gaps and the slot its status mark and × share.
 const TAB_CHROME = 51;
+// A split tab's panes, a square each after its name: one tab stays one pill, however many panes it holds. Squares, not dots,
+// so they never read as the round done mark beside them. Past PANES_SHOWN the row stops growing.
+const PANE_SQ = 5, PANE_SQ_GAP = 2, PANES_SHOWN = 4;
+const paneRowW = (n) => n < 2 ? 0 : 6 + Math.min(n, PANES_SHOWN) * PANE_SQ + (Math.min(n, PANES_SHOWN) - 1) * PANE_SQ_GAP;
 // With the Inbox, the tools at the right hug their icon and name: padding, the icon's slot and the gap. Their tabs have no status
 // mark (docs/adr/0002), so the end slot a Lists tab keeps for its mark and × would hold nothing at rest; hovered, the × takes the
 // icon's slot. Nothing kept empty, they sit flush and evenly against Actions.
@@ -93,6 +103,8 @@ export default class Tabs extends View {
     if (part !== "measure" && part !== "keys") stopsInit(this, cx);
     // A close may ask first: the dialog covers the strip, and nothing reports the pointer's leaving until it moves, so the
     // strip, which hears the commands too, clears its hover then. Herdr's own wait, so a reload ends it.
+    // The strip names a shell's program itself when the core can't see it (foreground.js).
+    if (!part) watchForeground(this, cx);
     if (!part) cx.spawn(async (cx) => {
       for (;;) {
         if (!(await nextCommand()).startsWith("close-")) continue;
@@ -232,6 +244,14 @@ export default class Tabs extends View {
   }
 
   // Each tab's width: its whole name while the room allows, else the longest names give way first.
+  // Lists: one width for every tab (TAB_LEAST, EVEN_CHROME).
+  evenWidths(shown, natural) {
+    if (!shown.length) return new Map();
+    const room = (this.room ?? 0) - TAB_GAP * (shown.length - 1), each = Math.min(TAB_FLOOR, Math.max(...shown.map(natural)));
+    const w = Math.floor(Math.max(TAB_LEAST, room > 0 ? Math.min(each, room / shown.length) : each));
+    return new Map(shown.map(e => [e.id, w]));
+  }
+
   tabWidths(shown, want) {
     const room = (this.room ?? 0) - TAB_GAP * (shown.length - 1), active = shown.find(c => c.active);
     let cap = fairCap(shown.map(want), room), held = active && want(active);
@@ -290,7 +310,7 @@ export default class Tabs extends View {
   }
 
   // At Home the bar has nothing to show, so its row folds to the panes' 8px gap and Home's mod takes the height. Not with the
-  // sidebar hidden (the row holds its toggle and the macOS window buttons) nor with window buttons of the bar's own. A layout
+  // sidebar hidden (the row holds its toggle and the macOS window buttons). A layout
   // click, so it reads the row's size and corrects it whatever left it so (a quit at Home, another layout). Home's pane shows in
   // `home-main`, the same frame with no header: a blank header still took its 28px, a strip over Home's terminal.
   fitRow(w) {
@@ -298,7 +318,7 @@ export default class Tabs extends View {
     const child = this.navigation.atHome ? "home-main" : "main";
     if (work && work.active !== child) run("layout.select", { stack: "work-main", child });
     if (!row) return;
-    const px = this.navigation.atHome && !sidebarParts(root).rail?.hidden && !w?.buttons ? 8 : ROW_PX;
+    const px = this.navigation.atHome && !sidebarParts(root).rail?.hidden ? 8 : ROW_PX;
     if (row.size?.px !== px) run("layout.resize", { id: "tabs-row", px });
   }
 
@@ -332,31 +352,27 @@ export default class Tabs extends View {
       return div();
     }
     const stopPress = (_e, cx) => cx.stop_propagation();
-    // 24 as T3's tab bar +; the window's own buttons 28, as its titlebar controls.
+    // 24 as T3's tab bar +.
     /** @param {"xs" | "sm"} [size] */
-    const button = (id, icon, label, action, key, size = "xs", glyph = undefined) => tip(this, t, id, label, stop(this, t, id,
+    const button = (id, icon, label, action, key, size = "xs") => tip(this, t, id, label, stop(this, t, id,
       drawButton(t, id, { icon, label, size, hot: this.hot === id, on: id === "panel-toggle" && panelState().open })
-        .on_hover(glow(this, id)).on_mouse_down("left", stopPress).on_click(action)
-        .when(Boolean(glyph), el => el.child(glyph)), radiusOf(size)), { action: key, below: true });
+        .on_hover(glow(this, id)).on_mouse_down("left", stopPress).on_click(action), radiusOf(size)), { action: key, below: true });
     // The bar's end, a block of its own after the controls other mods put in the bar (Actions, Review): + keeps its spot
-    // however wide they are, and the window's own buttons stay last.
+    // however wide they are. No window buttons, ever: the window manager (Hyprland) minimizes, maximizes and closes.
     // Its last control's box ends 12 from the window's edge, over the pane headers' last button, so its icon stands as far in
-    // from the window's corner as the sidebar's from its edge; the window's own buttons (Windows) 2. Review's toggle before
+    // from the window's corner as the sidebar's from its edge. Review's toggle before
     // it ends 2 in itself, so 6 first, the boxes 8 apart. With nothing to draw, 10 after that toggle, so it ends at 12 the
     // same way; with no toggle either, none, and Actions keeps its own 8.
     const newTabShown = !this.navigation.atHome && !inboxShown(), toggleShown = panelState().pages.length > 0 && !reviewToggle(layout());
-    const endShown = newTabShown || toggleShown || w?.buttons;
+    const endShown = newTabShown || toggleShown;
     if (props()?.part === "end") return focusRoot(this, h_flex().size_full().items_center().justify_end().bg(t.chrome)
-      .child(h_flex().id("tabs-end").flex_none().pl(endShown && reviewToggle(layout()) ? 6 : 0).pr(w?.buttons ? 2 : endShown ? 12 : reviewToggle(layout()) ? 10 : 0).gap(4).items_center().on_size_change((size) => this.fit(size))
+      .child(h_flex().id("tabs-end").flex_none().pl(endShown && reviewToggle(layout()) ? 6 : 0).pr(endShown ? 12 : reviewToggle(layout()) ? 10 : 0).gap(4).items_center().on_size_change((size) => this.fit(size))
         // With the Inbox, the breadcrumb's space is the way to a new tab.
         .when(newTabShown, el => el.child(button("tab-new", "mods/t3-tabs/icons/plus.svg", "New tab", () => newTab(spaces().find(s => s.active)), "t3-tabs.new")))
-        // The space panel's toggle, last before the window's buttons, over where it opens: the sidebar's panel-left, mirrored.
+        // The space panel's toggle, last, over where it opens: the sidebar's panel-left, mirrored.
         // It opens on the page last shown; the panel's head picks the page. Lit while open.
         .when(toggleShown, el => el.child(button("panel-toggle", "mods/t3-tabs/icons/panel-right.svg",
-          panelState().open ? "Hide panel" : "Show panel", () => togglePanel(), "t3-tabs.panel")))
-        .when(w?.buttons, el => el.child(button("minimize", w.platform === "windows" ? "mods/t3-tabs/icons/win-min.svg" : undefined, "Minimize", () => run("window.minimize"), undefined, "sm", w.platform === "windows" ? undefined : "−"))
-          .child(button("maximize", w.platform === "windows" ? `mods/t3-tabs/icons/${w.maximized ? "win-restore" : "win-max"}.svg` : undefined, w.maximized ? "Restore" : "Maximize", () => run("window.maximize"), undefined, "sm", w.platform === "windows" ? undefined : "□"))
-          .child(button("close-window", w.platform === "windows" ? "mods/t3-tabs/icons/win-close.svg" : "mods/t3-tabs/icons/x.svg", "Close window", () => run("window.close"), undefined, "sm")))));
+          panelState().open ? "Hide panel" : "Show panel", () => togglePanel(), "t3-tabs.panel")))));
     const space = spaces().find(p => p.active);
     // At Home, none: the brand bar's lit mark tells where this is.
     const { tabs: shown, context: ctx } = this.navigation.frame(!props()?.part), inbox = inboxShown();
@@ -367,7 +383,8 @@ export default class Tabs extends View {
     // Each agent with its sub-agents (tree.js).
     const every = agents(), all = terminals(), under = subAgents(every, all);
     const st = (a) => treeStatus(ownStatus(a.status, a.address, all), under(a.address));
-    const ps = panes(), tabName = namer();
+    // A shell running a program the core can't see (foreground.js) goes by that program, as nvim goes by Neovim.
+    const ps = panes(), baseName = namer(), tabName = (x) => foregroundName(x) ?? baseName(x);
     // The tab's most urgent agent, ranked as the app ranks tabs; a done one only while it's still news.
     const statusOf = (c) => {
       const words = [...every.filter(a => a.tab === c.id).map(a => st(a) === "done" && notNews(all.find(k => k.address === a.address), a.status, under(a.address)) ? "idle" : st(a)), ...ps.filter(p => p.tab === c.id && p.mod).map(p => modStatus(p))];
@@ -375,21 +392,17 @@ export default class Tabs extends View {
         : words.includes("done") ? "done"
         : words.includes("working") ? "working" : null;
     };
-    // A tab with more than one pane shows them, a segment each (paneGroup): the zoomed one lit, else the pane the
-    // keyboard's on, else the first. In Lists every such tab; with the Inbox a program tab in view, or beside the
-    // agents in view the panes that aren't theirs, as its agents are in the breadcrumb.
+    // A tab's panes as the Inbox's breadcrumb splits them out (paneGroup): the zoomed one lit, else the pane the keyboard's
+    // on, else the first. Only there, beside the agents in view; in the strip a split tab stays one pill with its pane squares.
     const panesOf = (tab) => {
       const mine = ps.filter(p => p.tab === tab);
       if (mine.length < 2) return null;
       const f = focused(), z = mine.find(p => p.zoomed) ?? mine.find(p => p.pane === f?.pane) ?? mine[0];
       return { mine, z };
     };
-    /** @type {any[]} Tabs, grouped tabs' panes and rules. */
-    const entries = strip.map(c => {
-      const zi = panesOf(c.id);
-      // In Lists it keeps the tab's status mark, as the tab did.
-      return { id: c.id, active: c.active, c, group: zi && { panes: zi.mine, z: zi.z, status: inbox ? null : statusOf(c) } };
-    });
+    /** @type {any[]} Tabs, the Inbox's group of a zoomed tab's other panes, and rules. Every tab is one entry, split or not. */
+    const entries = strip.map(c => ({ id: c.id, active: c.active, c }));
+    const paneCount = (id) => ps.filter(p => p.tab === id).length;
     const work = ctx?.tab && !ctx.away ? panesOf(ctx.tab) : null;
     if (ctx) {
       // With the Inbox, a rule between what's the work's (a zoomed tab's other panes, its sub-agents' tabs) and the space's programs.
@@ -400,11 +413,13 @@ export default class Tabs extends View {
     const segWant = (p, on) => Math.min(on ? TAB_ACTIVE : TAB_FLOOR, this.nameW[`seg-${p.pane}`] ? Math.ceil(this.nameW[`seg-${p.pane}`]) + SEG_CHROME : TAB_FLOOR);
     const want = (e) => e.rule ? RULE_W
       : e.group ? e.group.panes.reduce((sum, p) => sum + segWant(p, p === e.group.z), 2 + (e.group.status ? 16 : 0))
-      : this.nameW[e.id] ? (ctx ? Math.ceil(this.nameW[e.id]) + SNUG_CHROME : Math.max(TAB_MIN, Math.ceil(this.nameW[e.id]) + TAB_CHROME)) : TAB_FLOOR;
+      : this.nameW[e.id] ? (ctx ? Math.ceil(this.nameW[e.id]) + SNUG_CHROME : Math.max(TAB_MIN, Math.ceil(this.nameW[e.id]) + TAB_CHROME)) + paneRowW(paneCount(e.id)) : TAB_FLOOR;
     // With the Inbox the strip asks for what its tabs want and gets what the breadcrumb leaves (measured: stripW); in Lists, the row.
     const area = this.area ?? 0, stripWant = Math.max(0, entries.reduce((sum, e) => sum + want(e) + TAB_GAP, -TAB_GAP));
     this.room = ctx ? this.stripW ?? Math.min(stripWant, area) : area;
-    const widths = this.tabWidths(entries, want), at = this.stripAt(entries, widths, Boolean(ctx));
+    // What a Lists tab needs to show whole; not yet measured, the cap.
+    const natural = (e) => this.nameW[e.id] ? EVEN_CHROME + Math.ceil(this.nameW[e.id]) + paneRowW(paneCount(e.id)) + (statusOf(e.c) ? MARK_SLOT : 0) : TAB_FLOOR;
+    const widths = ctx ? this.tabWidths(entries, want) : this.evenWidths(entries, natural), at = this.stripAt(entries, widths, Boolean(ctx));
     const over = Math.max(0, entries.reduce((sum, e) => sum + widths.get(e.id) + TAB_GAP, -TAB_GAP) - (this.room ?? 0));
     const fade = (id, start) => h_flex().id(id).absolute().top(0).bottom(0).w(16).when(start, el => el.left(0)).when(!start, el => el.right(0))
       .children((start ? ["ff", "bf", "80", "40"] : ["40", "80", "bf", "ff"]).map(a => div().w(4).h_full().bg(/** @type {any} */ (t.chrome + a))));
@@ -413,8 +428,10 @@ export default class Tabs extends View {
     // A press holds a tab's id: an agent starting or a tab closing can change the bar under it.
     const pressedAt = strip.findIndex(c => c.id === this.pressed);
     const item = (c, i) => {
-      const lead = leadOf(ps.filter(p => p.tab === c.id));
-      const program = lead && programOf(lead);
+      const mine = ps.filter(p => p.tab === c.id);
+      const lead = leadOf(mine);
+      // Its shell's glyph would say "prompt": a program the core can't see takes the plain terminal one.
+      const program = lead && !foregroundName(lead) ? programOf(lead) : null;
       const name = nameOf(c, lead, tabName);
       // With the Inbox showing, what needs the person is the sidebar's to say, shown or hidden.
       const status = inbox ? null : statusOf(c), label = name;
@@ -427,13 +444,22 @@ export default class Tabs extends View {
       // (the tab's 6px padding, 16px icon slot and 2px gap, less the label's 1px border and 8px padding). Up from the hover on: a Popup must
       // have measured its anchor before the frame a label starts to fade in. It says the status too, as × covers the mark while it shows.
       // Only what the tab isn't showing: a name cut short or that status. Not yet measured counts as cut.
-      const says = status || !(widths.get(c.id) >= Math.ceil(this.nameW[c.id]) + (ctx ? SNUG_CHROME : TAB_CHROME));
+      // A split tab's panes: the one on screen lit (the zoomed one, else the active tab's focused one). An inactive tab's
+      // remembered focus isn't reported, so its squares all rest unless one is zoomed.
+      const split = mine.length > 1;
+      const litPane = mine.find(p => p.zoomed) ?? (c.active ? mine.find(p => p.focused) : null);
+      const paneRow = split && h_flex().id(`panes-${c.id}`).flex_none().ml(6).gap(PANE_SQ_GAP).items_center()
+        .children(mine.slice(0, PANES_SHOWN).map(p => div().size(PANE_SQ).flex_none().rounded(1.5)
+          .bg(p === litPane ? (c.active || over ? t.foreground : t.muted) : t.dim)));
+      const says = status || split || !(widths.get(c.id) >= (ctx ? Math.ceil(this.nameW[c.id]) + SNUG_CHROME + paneRowW(mine.length) : natural({ id: c.id, c })));
       const cardShown = /** @type {any} */ (this).details === c.id && /** @type {any} */ (this).detailsIn && !this.hot, cardFade = /** @type {const} */ ({ duration: 150, easing: "ease-out" });
       const details = Popup.new(`details-${c.id}`, div()).absolute().bottom(0).left(6 + 16 + 2 - (1 + 8)).size(1)
         .when((/** @type {any} */ (this).details === c.id && this.pressed === null) || /** @type {any} */ (this).detailsOut === c.id, pop => pop.content(div().id(`details-card-${c.id}`)
-          .mt(4).max_w(320).px(8).py(4).rounded(6).border(1).border_color(t.border).bg(t.chrome).shadow_md().text_size(12).text_color(t.foreground)
+          .mt(4).max_w(320).px(8).py(4).flex().flex_col().gap(2).rounded(6).border(1).border_color(t.border).bg(t.chrome).shadow_md().text_size(12).text_color(t.foreground)
           .opacity(cardShown ? 1 : 0).top(cardShown ? 0 : -4).transition("opacity", cardFade).transition("top", cardFade)
-          .child(status ? `${name} · ${WORDS[status]}` : name)));
+          .child(status ? `${name} · ${WORDS[status]}` : name)
+          // Which panes the squares are, in their order, the lit one first in its words.
+          .when(split, el => el.child(div().text_color(t.muted).child(mine.map(p => tabName(p) + (p === litPane ? " (shown)" : "")).join(", "))))));
       // Its label waits longer than a card's 150ms, so a straight click never meets it. Its key closes the active tab only.
       const close = tip(this, t, closeId, "Close tab", drawButton(t, closeId, {
         size: "tiny", surface: "tab", icon: over ? "mods/t3-tabs/icons/x.svg" : undefined, label: `Close ${name}`, hot: over })
@@ -443,7 +469,7 @@ export default class Tabs extends View {
         .when(over, el => stop(this, t, closeId, el, radiusOf("tiny"))), { action: c.active ? "t3-tabs.close-tab" : undefined, below: true, delay: 500 });
       const tab = h_flex().id(tabId).relative().h(24).w(widths.get(c.id)).pl(6).pr(8).gap(2).rounded(6).items_center().flex_none().text_size(12)
         .bg(c.active ? t.selected : t.chrome).text_color(c.active || over ? t.foreground : t.muted)
-        .role("button").accessibility_label(name)
+        .role("button").accessibility_label(split ? `${name}, ${mine.length} panes` : name)
         .on_hover((on, cx) => {
           if (on) { this.overTab = c.id; detailsWatch(this, c.id, cx); }
           else if (this.overTab === c.id) { this.overTab = null; detailsFor(this, null, cx); }
@@ -485,9 +511,12 @@ export default class Tabs extends View {
         // The card belongs to the icon and name, as T3's and Zed's: on the way to the × it goes.
         .child(h_flex().id(`label-${c.id}`).flex_1().min_w(0).h_full().gap(2).items_center()
           .on_hover((on, cx) => { detailsFor(this, on && says ? c.id : null, cx); cx.notify(); })
-          .child(ctx && over ? close : div().size(16).flex_none().flex().items_center().justify_center().child(glyph))
-          .child(div().flex_1().min_w(0).truncate().child(label)))
-        .when(!ctx, el => el.child(close))
+          // Hovered, × takes the icon's slot: no tab keeps an empty end for it, and its status mark stays in sight.
+          .child(over ? close : div().size(16).flex_none().flex().items_center().justify_center().child(glyph))
+          // Shrinks rather than grows: a split tab's squares sit right after its name, not at the far end.
+          .child(div().flex_shrink(1).min_w(0).truncate().child(label))
+          .when(Boolean(paneRow), el => el.child(paneRow)))
+        .when(!ctx && status != null, el => el.child(div().size(16).ml(4).flex_none().flex().items_center().justify_center().child(mark(t, status))))
         .when([this.overTab, /** @type {any} */ (this).details, /** @type {any} */ (this).detailsOut].includes(c.id), el => el.child(details));
       // A tab goes by its mouse-up, which a key isn't.
       return stop(this, t, tabId, tab, 6, { enter: () => run("tab.select", { id: c.id }) });

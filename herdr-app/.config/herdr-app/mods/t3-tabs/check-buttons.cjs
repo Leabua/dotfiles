@@ -1,4 +1,4 @@
-// The real shared button, rendered at each bar site: clicks, children and platform glyphs survive the migration.
+// The real shared button, rendered at each bar site: clicks, children survive the migration.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -35,7 +35,7 @@ const env = {
   run: (cmd, args) => calls.push([cmd, args]), newTab: s => calls.push(["new", s.id]), togglePanel: () => calls.push(["panel"]),
   toggleWide: () => calls.push(["wide"]), hidePanel: () => calls.push(["hide"]), updates: () => ({ app: {} }), KEY: {},
   navigation: () => ({ atHome: false, frame: () => ({ tabs: [tab], context: null }) }),
-  subAgents: () => () => [], namer: () => p => p.title, programIcon: () => null,
+  subAgents: () => () => [], namer: () => p => p.title, programIcon: () => null, watchForeground: () => {}, foregroundName: () => null,
 };
 function load(dir) {
   const scope = vm.createContext({ ...env });
@@ -48,16 +48,14 @@ const click = (root, id) => { const el = find(root, id); assert.ok(el, id); el.h
 const tabs = load(__dirname);
 let root = tabs.render();
 click(root, "tab-new"); click(root, "panel-toggle");
-for (const id of ["minimize", "maximize", "close-window"]) {
-  const el = click(root, id);
-  assert.equal(el.style.h, 28); assert.equal(el.style.w, 28); assert.equal(el.items[0].style.size, 16);
-}
-assert.deepEqual(calls.splice(0), [["new", "s"], ["panel"], ["window.minimize", undefined], ["window.maximize", undefined], ["window.close", undefined]]);
+// The bar never draws window buttons, even where the system draws none: the window manager does that job.
+for (const id of ["minimize", "maximize", "close-window"]) assert.ok(!find(root, id), `no ${id} button`);
+assert.deepEqual(calls.splice(0), [["new", "s"], ["panel"]]);
 panelOpen = true;
 assert.equal(find(tabs.render(), "panel-toggle").style.bg, t.selected);
 platform = "linux";
 root = tabs.render();
-assert.equal(find(root, "minimize").items[0], "−"); assert.equal(find(root, "maximize").items[0], "□");
+for (const id of ["minimize", "maximize", "close-window"]) assert.ok(!find(root, id), `no ${id} button on linux`);
 const toggle = tabs.sidebarToggle(t, () => {});
 assert.equal(toggle.style.h, 28); assert.equal(toggle.style.w, 28, "no counts: the 28px square");
 assert.equal(toggle.style.px, undefined); assert.equal(toggle.style.gap, undefined);
@@ -71,7 +69,7 @@ const close = click(root, "close-b");
 assert.equal(close.style.h, 16); assert.equal(close.items.length, 1); assert.equal(close.items[0].style.size, 12);
 assert.equal(close.hoverStyle.bg, t.raised, "as T3's tab close, bg-muted"); assert.equal(calls.pop()[0], "t3-tabs.close-tab:b");
 tabs.overTab = null;
-assert.equal(find(tabs.render(), "close-b").items.length, 0, "the close icon still hides until the tab is hovered");
+assert.ok(!find(tabs.render(), "close-b"), "the close button takes the icon's slot only while the tab is hovered: no empty end at rest");
 
 const chrome = load(path.join(__dirname, "../t3-chrome"));
 part = { footer: true };
@@ -85,4 +83,4 @@ part = { part: "panel" };
 root = chrome.render();
 for (const id of ["panel-wide", "panel-close"]) assert.equal(click(root, id).style.h, 24);
 assert.deepEqual(calls.splice(0), [["wide"], ["hide"]]);
-console.log("ok: tab/window/sidebar and chrome buttons use the real helper and preserve their clicks and platform glyphs.");
+console.log("ok: tab/sidebar and chrome buttons (no window buttons) use the real helper and preserve their clicks.");
