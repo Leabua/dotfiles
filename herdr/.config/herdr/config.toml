@@ -1,32 +1,36 @@
+onboarding = false
 # herdr configuration - converted from tmux.conf
-# Place at ~/.config/herdr/config.toml (stowed from dotfiles/herdr)
 
 # Skip first-run setup; we configure below.
-onboarding = false
+[ui]
+confirm_close = true
+show_agent_labels_on_pane_borders = false
+status_indicators = "symbols"
+pane_outer_borders = false
+pane_gaps = false
+
+[ui.toast]
+delivery = "system"
+
+[ui.sound]
+enabled = false
 
 [theme]
 name = "terminal"
-
 auto_switch = false
+
 [terminal]
-# Avoid inheriting a stale SHELL=zsh from the persistent Herdr server.
 default_shell = "zsh"
-# New panes/tabs/workspaces inherit the source pane's directory (tmux -c behaviour).
 new_cwd = "follow"
 
 [keys]
-# Easier splits (mirror tmux: `|` = side-by-side, `-` = stacked)
+# Easier splits (prefix = ctrl b)
 split_vertical = "prefix+\\"
 split_horizontal = "prefix+minus"
-
-# Switch tabs with Alt + number (mirror tmux M-1..M-9)
 switch_tab = "alt+1..9"
 
 # ==================================================
-# SMART PANE NAVIGATION (Neovim aware) - alt+h/j/k/l
-# herdr's vim-tmux-navigator. Each chord runs herdr-nav.sh,
-# which forwards the key into the pane when (n)vim is in the
-# foreground, otherwise focuses the herdr pane in that direction.
+# Neovim aware pain navigation
 # ==================================================
 [[keys.command]]
 key = "alt+h"
@@ -51,29 +55,3 @@ key = "alt+l"
 type = "shell"
 command = "~/.config/herdr/scripts/herdr-nav.sh right"
 description = "navigate right (vim-aware)"
-
-# opencode 25% split (mirror tmux M-o)
-[[keys.command]]
-key = "alt+o"
-type = "shell"
-command = "pane_id=$(herdr pane split --current --direction right --ratio 0.25 | jq -r '.result.pane.pane_id') && herdr pane run \"$pane_id\" opencode"
-description = "split 25% and run opencode"
-
-[ui]
-# Ask before closing a workspace (tmux detach-on-destroy spirit).
-confirm_close = true
-
-# tmux-style status area on the right of the tab bar.
-tab_bar_right = [
-  { type = "hostname" },
-  { type = "datetime", format = "%H:%M" },
-]
-tab_bar_right_separator = " · "
-
-show_agent_labels_on_pane_borders = false
-status_indicators = "dots"
-[ui.toast]
-delivery = "system"
-
-[ui.sound]
-enabled = false

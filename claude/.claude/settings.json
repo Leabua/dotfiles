@@ -1,7 +1,8 @@
 {
   "enabledPlugins": {
     "lua-lsp@claude-plugins-official": true,
-    "render@anthropic-plugin-directory": true
+    "render@anthropic-plugin-directory": true,
+    "figma@claude-plugins-official": true
   },
   "theme": "auto",
   "statusLine": {

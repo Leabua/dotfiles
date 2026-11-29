@@ -11,6 +11,7 @@ return {
 			json = { "prettier" },
 			html = { "prettier" },
 			css = { "prettier" },
+			go = { "gofmt" },
 			lua = { "stylua" },
 			python = { "black" },
 			rust = { "rustfmt" },

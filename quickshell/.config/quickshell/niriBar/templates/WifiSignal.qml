@@ -12,7 +12,9 @@ Item {
     property real strokeWidth: 1.9
     property real unlitOpacity: 0.16 // arcs above the signal level
 
-    readonly property int level: strength < 0 ? -1 : strength > 80 ? 3 : strength > 55 ? 2 : strength > 30 ? 1 : 0 // NetworkManager's bar cut-offs
+    // cut-offs tuned to this card's nmcli percentages (~47-56 next to the AP), not NM's 80/55/30,
+    // which this driver's dBm->percent conversion never reaches
+    readonly property int level: strength < 0 ? -1 : strength >= 45 ? 3 : strength >= 25 ? 2 : strength >= 10 ? 1 : 0
     property int sweepStep: 0
     readonly property color hue: Qt.rgba(color.r, color.g, color.b, 1)
     readonly property int litArcs: sweeping ? sweepStep : level

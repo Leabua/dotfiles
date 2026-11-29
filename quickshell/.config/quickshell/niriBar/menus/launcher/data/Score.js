@@ -6,10 +6,6 @@
  _a (title initials, e.g. "vsc" for Visual Studio Code), _k (keywords + generic
  name + comment), _kw (keyword words), _c (categories) and id (desktop id).
 
- Per token, the BEST tier wins (tiers no longer stack, so a stray letter in a
- comment can't push a weak match past a strong one). Every token must match
- something or the item is dropped.
-
  On top of that sit two learned boosts, both read from the usage store:
    - query memory: how often this exact typed query (or a prefix of it) ended in
      launching this app -> after a launch or two, one letter is enough
