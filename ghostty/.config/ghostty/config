@@ -1,28 +1,17 @@
 command = command -v zsh >/dev/null && exec zsh || exec bash
 
 theme = cyberdream
-# theme = Terafox
 
 font-family = "Lilex VF"
-# font-family = "Fira Code"
-# font-family = "Maple Mono NF"
-# v8 beta lives in ~/.local/share/fonts/MapleMono-NF-v8
 font-style = Normal
 font-size = 16
 font-feature = calt
 
-# Maple Mono-only italic glyph variants
-# font-feature = cv33
-# font-feature = cv34
-# font-feature = cv35
-# font-feature = cv36
-# font-feature = cv37
-
 # window
-window-padding-y = 6
+window-padding-y = 4
 window-padding-x = 6
 resize-overlay = never
-background-opacity = 0.92
+background-opacity = 0.90
 window-inherit-working-directory = true
 
 # cursor

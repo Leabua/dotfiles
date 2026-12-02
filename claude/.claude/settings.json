@@ -1,12 +1,17 @@
 {
+  "statusLine": {
+    "type": "command",
+    "command": "~/.claude/scripts/usage-statusline.sh"
+  },
   "enabledPlugins": {
     "lua-lsp@claude-plugins-official": true,
     "render@anthropic-plugin-directory": true,
     "figma@claude-plugins-official": true
   },
-  "theme": "auto",
-  "statusLine": {
-    "type": "command",
-    "command": "~/.claude/scripts/usage-statusline.sh"
-  }
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "autoCompactWindow": 500000
+    }
+  },
+  "theme": "auto"
 }
