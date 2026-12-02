@@ -1,11 +1,7 @@
-
 -- leader keys - must be first thing thats loaded in
 vim.g.mapleader = " "
 vim.g.maplocalleader = "\\"
 
-vim.g.have_nerd_font = true
-
--- vim.opt.guicursor = "n-v-c-i:block"
 vim.opt.expandtab = true
 vim.opt.tabstop = 2
 vim.opt.softtabstop = 2
@@ -16,7 +12,6 @@ vim.o.number = true
 vim.o.relativenumber = true
 vim.o.mouse = "a"
 
-vim.o.autoread = true
 vim.opt.swapfile = false
 
 vim.o.showmode = false -- dont show the mode since its in the statusline -> if no lualine then make true
@@ -54,8 +49,6 @@ vim.o.splitbelow = true
 vim.o.scrolloff = 8
 
 vim.o.confirm = true
-
-vim.opt.termguicolors = true -- 24 bit color
 
 vim.diagnostic.config({
 	update_in_insert = false,

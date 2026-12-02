@@ -11,15 +11,15 @@ return {
 			require("nightfox").setup({
 				options = {
 					transparent = true,
-					dim_inactive = false,
-					styles = {
-						comments = "italic",
-					},
 				},
 			})
 
-			-- Startup default; config.theme restores your last pick over this.
-			vim.cmd.colorscheme("nightfox")
+			-- Last-picked scheme (persisted by config.theme), else nightfox. lazy.nvim
+			-- loads a lazy colorscheme plugin on demand when its scheme is applied.
+			local saved = require("config.theme").load()
+			if not (saved and pcall(vim.cmd.colorscheme, saved)) then
+				vim.cmd.colorscheme("nightfox")
+			end
 
 			local palette = require("nightfox.palette").load("nightfox")
 
@@ -122,7 +122,19 @@ return {
 	},
 	{
 		"nvim-lualine/lualine.nvim",
-		dependencies = { "nvim-tree/nvim-web-devicons" },
+		dependencies = {
+			{
+				"echasnovski/mini.icons",
+				opts = {},
+				init = function()
+					-- lualine/telescope ask for nvim-web-devicons; serve them mini.icons
+					package.preload["nvim-web-devicons"] = function()
+						require("mini.icons").mock_nvim_web_devicons()
+						return package.loaded["nvim-web-devicons"]
+					end
+				end,
+			},
+		},
 		event = "VeryLazy", -- after the first frame; it's only chrome
 		init = function()
 			vim.o.statusline = " " -- blank until lualine takes over, so the default bar doesn't flash

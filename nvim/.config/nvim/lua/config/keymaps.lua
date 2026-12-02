@@ -11,15 +11,6 @@ keymap("n", "<leader>]", function()
 	vim.diagnostic.jump({ count = 1 })
 end, { desc = "Next diagnostic" })
 
--- Highlight when yanking (copying) text
-vim.api.nvim_create_autocmd("TextYankPost", {
-	desc = "Highlight when yanking (copying) text",
-	group = vim.api.nvim_create_augroup("kickstart-highlight-yank", { clear = true }),
-	callback = function()
-		vim.hl.on_yank()
-	end,
-})
-
 -- Toggle diagnostics on and off
 keymap("n", "<leader>ud", function()
 	local enabled = vim.diagnostic.is_enabled()
@@ -54,12 +45,9 @@ keymap("n", "x", '"_x', { desc = "Delete char without yanking" })
 --- Press <leader>d to see the full error in a pop-up
 keymap("n", "<leader>d", vim.diagnostic.open_float, { desc = "Line Diagnostics" })
 
--- Disable the command-line window accidental presses (q: and q?)
-keymap("n", "q:", ":", { noremap = true })
-keymap("n", "q?", ":", { noremap = true })
-
--- Disable the visual command-line window
-keymap("v", "q:", ":", { noremap = true })
+-- Disable the command-line window on accidental presses (q: and q?)
+keymap({ "n", "v" }, "q:", ":")
+keymap("n", "q?", ":")
 
 -- close all other buffers
 keymap("n", "<leader>ba", "<cmd>%bd|e#|bd#<cr>", { desc = "Close all other buffers" })
@@ -77,7 +65,9 @@ local tmux_dir = { h = "L", j = "D", k = "U", l = "R" }
 local tmux_edge = { h = "pane_at_left", j = "pane_at_bottom", k = "pane_at_top", l = "pane_at_right" }
 
 local function tmux_can_move(dir)
-	if not vim.env.TMUX or vim.env.TMUX == "" then return false end
+	if not vim.env.TMUX or vim.env.TMUX == "" then
+		return false
+	end
 	local at_edge = vim.fn.system({ "tmux", "display-message", "-p", "#{" .. tmux_edge[dir] .. "}" })
 	return vim.trim(at_edge) == "0"
 end
@@ -85,7 +75,9 @@ end
 local function herdr_nav(dir)
 	local before = vim.fn.winnr()
 	vim.cmd("wincmd " .. dir)
-	if vim.fn.winnr() ~= before then return end
+	if vim.fn.winnr() ~= before then
+		return
+	end
 
 	if tmux_can_move(dir) then
 		vim.fn.system({ "tmux", "select-pane", "-" .. tmux_dir[dir] })

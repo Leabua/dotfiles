@@ -15,7 +15,20 @@ return {
 		snippets = { preset = "luasnip" },
 		keymap = {
 			preset = "none",
-			["<CR>"] = { "accept", "fallback" },
+			["<CR>"] = {
+				-- <script>|</script>: expand the tag pair even if the menu is open
+				-- (it often is, offering the word you just typed)
+				function(cmp)
+					local tagpair = require("config.tagpair")
+					if tagpair.cursor_between_tags() then
+						cmp.hide()
+						tagpair.expand()
+						return true
+					end
+				end,
+				"accept",
+				"fallback",
+			},
 			["<C-Space>"] = { "show", "show_documentation", "hide_documentation", "fallback" },
 
 			["<Tab>"] = { "select_next", "snippet_forward", "fallback" },
@@ -23,6 +36,12 @@ return {
 		},
 		sources = {
 			default = { "lsp", "snippets", "buffer", "path" },
+			per_filetype = {
+				-- friendly-snippets' svelte set is Svelte 3/4 era (s-reactive-statement = `$:`,
+				-- legacy in Svelte 5) and its fuzzy matches outrank the svelte LSP's real
+				-- suggestions like $state/$derived/$props. Let the LSP drive in svelte.
+				svelte = { "lsp", "path", "buffer" },
+			},
 		},
 		completion = {
 			list = {

@@ -16,7 +16,7 @@ local function style_summary_window(win)
 		local r, g, b = math.floor(bg / 0x10000) % 256, math.floor(bg / 0x100) % 256, bg % 256
 		vim.api.nvim_set_hl(0, "NeotestSummaryBg", { bg = lift(r) * 0x10000 + lift(g) * 0x100 + lift(b) })
 	end
-	vim.api.nvim_win_set_option(win, "winhighlight", "Normal:NeotestSummaryBg")
+	vim.wo[win].winhighlight = "Normal:NeotestSummaryBg"
 end
 
 local function center_float(win)
@@ -53,7 +53,6 @@ return {
 	dependencies = {
 		"nvim-neotest/nvim-nio",
 		"nvim-lua/plenary.nvim",
-		"antoinemadec/FixCursorHold.nvim",
 		{ "fredrikaverpil/neotest-golang", version = "*" },
 		"nvim-neotest/neotest-jest",
 		"marilari88/neotest-vitest",

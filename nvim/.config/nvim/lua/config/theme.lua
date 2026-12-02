@@ -1,7 +1,7 @@
 -- Shared colorscheme behaviour, applied to EVERY scheme
 --  * strip the "canvas" backgrounds so the terminal shows through (transparency)
 --  * kill italics everywhere except comments
---  * remember the last-picked scheme and restore it on the next launch
+--  * remember the last-picked scheme (colors.lua restores it on the next launch)
 
 local M = {}
 
@@ -145,56 +145,17 @@ local function schedule_reassert()
 end
 
 function M.setup()
-	-- Capture the persisted pick *now*, before nightfox's startup colorscheme
-	-- fires the ColorScheme autocmd and overwrites the file.
-	local pending = M.load()
-
-	local group = vim.api.nvim_create_augroup("UserTheme", { clear = true })
-
 	vim.api.nvim_create_autocmd("ColorScheme", {
-		group = group,
+		group = vim.api.nvim_create_augroup("UserTheme", { clear = true }),
 		callback = function()
 			apply_fixes()
 			-- Whatever scheme just took effect (incl. a Telescope preview you land
 			-- on with <CR>) becomes the pick that survives a restart.
 			M.save(vim.g.colors_name)
-			-- ...and re-assert once the picker's async churn settles, so a scheme
-			-- applied in a racy context is still normalised + persisted correctly.
-			-- Startup has no picker racing it, so skip the second full sweep there.
+			-- ...and re-assert once the picker's async churn settles. Startup has
+			-- no picker racing it, so skip the second sweep there.
 			if vim.v.vim_did_enter == 1 then
 				schedule_reassert()
-			end
-		end,
-	})
-
-	-- Restore the last-picked scheme once every scheme plugin has loaded.
-	vim.api.nvim_create_autocmd("VimEnter", {
-		group = group,
-		once = true,
-		callback = function()
-			if pending and pending ~= vim.g.colors_name then
-				local scheme_to_pkg = {
-					["tokyonight"] = "tokyonight.nvim",
-					["rose-pine"] = "rose-pine",
-					["github"] = "github-theme",
-					["oxocarbon"] = "oxocarbon.nvim",
-					["poimandres"] = "poimandres.nvim",
-					["everforest"] = "everforest",
-					["olive"] = "olive-crt.nvim",
-					["vague"] = "vague.nvim",
-					["nightfox"] = "nightfox.nvim",
-				}
-				for k, v in pairs(scheme_to_pkg) do
-					if pending:find(k) then
-						pcall(function()
-							require("lazy").load({ plugins = { v } })
-						end)
-						break
-					end
-				end
-				if not pcall(vim.cmd.colorscheme, pending) then
-					pcall(vim.cmd.colorscheme, "nightfox")
-				end
 			end
 		end,
 	})

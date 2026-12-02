@@ -3,6 +3,9 @@ return {
 	event = { "BufWritePre" },
 	cmd = { "ConformInfo" },
 	opts = {
+		-- Anything not listed falls back to the LSP. Svelte goes that way on purpose:
+		-- the svelte server runs the project's own prettier + plugins (svelte,
+		-- tailwind class sorting) and its prettier config.
 		formatters_by_ft = {
 			javascript = { "prettier" },
 			typescript = { "prettier" },

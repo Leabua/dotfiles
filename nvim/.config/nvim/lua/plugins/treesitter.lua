@@ -15,6 +15,7 @@ return {
 			"javascript",
 			"typescript",
 			"tsx",
+			"svelte",
 			"python",
 			"go",
 			"rust",

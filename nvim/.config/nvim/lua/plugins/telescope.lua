@@ -45,13 +45,7 @@ return {
 		{
 			"<leader>uc",
 			function()
-				local colorscheme_plugins = {
-					"tokyonight.nvim", "rose-pine", "github-theme",
-					"oxocarbon.nvim", "poimandres.nvim", "everforest",
-					"olive-crt.nvim", "vague.nvim"
-				}
-				pcall(function() require("lazy").load({ plugins = colorscheme_plugins }) end)
-				-- live-preview on move, <CR> applies; config.theme persists the pick
+				-- lists not-yet-loaded lazy colorschemes too; config.theme persists the pick
 				require("telescope.builtin").colorscheme({ enable_preview = true })
 			end,
 			desc = "Colorschemes (preview)",
@@ -80,35 +74,14 @@ return {
 		})
 		pcall(require("telescope").load_extension, "fzf")
 
-		local groups = {
-			"TelescopeNormal",
-			"TelescopeBorder",
-			"TelescopePromptNormal",
-			"TelescopePromptBorder",
-			"TelescopePromptTitle",
-			"TelescopeResultsNormal",
-			"TelescopeResultsBorder",
-			"TelescopeResultsTitle",
-			"TelescopePreviewNormal",
-			"TelescopePreviewBorder",
-			"TelescopePreviewTitle",
-		}
-		for _, group in ipairs(groups) do
-			vim.api.nvim_set_hl(0, group, { bg = "none" })
-		end
-
-		-- Colors follow the active colorscheme (nightfox)
+		-- transparent panes, purple titles, blue borders (nightfox palette)
 		local c = require("nightfox.palette").load("nightfox")
-
-		-- Titles: purple
-		vim.api.nvim_set_hl(0, "TelescopePromptTitle", { bg = "none", fg = c.magenta.base })
-		vim.api.nvim_set_hl(0, "TelescopeResultsTitle", { bg = "none", fg = c.magenta.base })
-		vim.api.nvim_set_hl(0, "TelescopePreviewTitle", { bg = "none", fg = c.magenta.base })
-
-		-- Borders: blue
-		vim.api.nvim_set_hl(0, "TelescopeBorder", { bg = "none", fg = c.blue.base })
-		vim.api.nvim_set_hl(0, "TelescopePromptBorder", { bg = "none", fg = c.blue.base })
-		vim.api.nvim_set_hl(0, "TelescopePreviewBorder", { bg = "none", fg = c.blue.base })
-		vim.api.nvim_set_hl(0, "TelescopeResultsBorder", { bg = "none", fg = c.blue.base })
+		for _, part in ipairs({ "", "Prompt", "Results", "Preview" }) do
+			vim.api.nvim_set_hl(0, "Telescope" .. part .. "Normal", { bg = "none" })
+			vim.api.nvim_set_hl(0, "Telescope" .. part .. "Border", { bg = "none", fg = c.blue.base })
+			if part ~= "" then
+				vim.api.nvim_set_hl(0, "Telescope" .. part .. "Title", { bg = "none", fg = c.magenta.base })
+			end
+		end
 	end,
 }

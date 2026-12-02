@@ -16,6 +16,29 @@ return {
 			capabilities = capabilities,
 		})
 
+		-- Unused variables/imports are reported by many servers (gopls,
+		-- basedpyright, ...) as ERRORS carrying the LSP `Unnecessary` tag. Nvim
+		-- draws those with the red error underline, which makes dead code look
+		-- like a real failure. Downgrade unnecessary-tagged errors to warnings
+		-- so only genuine errors stay red (warnings/info/hints are blue).
+		local publish_diagnostics = vim.lsp.handlers["textDocument/publishDiagnostics"]
+		vim.lsp.handlers["textDocument/publishDiagnostics"] = function(err, result, ctx, config)
+			local tags = vim.lsp.protocol.DiagnosticTag
+			local severity = vim.lsp.protocol.DiagnosticSeverity
+			for _, diagnostic in ipairs((result and result.diagnostics) or {}) do
+				-- LSP omits severity to mean ERROR, so treat nil as Error too.
+				if diagnostic.severity == nil or diagnostic.severity == severity.Error then
+					for _, tag in ipairs(diagnostic.tags or {}) do
+						if tag == tags.Unnecessary then
+							diagnostic.severity = severity.Warning
+							break
+						end
+					end
+				end
+			end
+			return publish_diagnostics(err, result, ctx, config)
+		end
+
 		vim.lsp.config("lua_ls", {
 			settings = {
 				Lua = {
@@ -50,6 +73,7 @@ return {
 			"html",
 			"lua_ls",
 			"rust_analyzer",
+			"svelte",
 			"tailwindcss",
 			"ts_ls",
 		}

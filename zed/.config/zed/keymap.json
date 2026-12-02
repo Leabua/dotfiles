@@ -1,3 +1,5 @@
+// nvim keymaps in Zed. Each binding names its nvim counterpart; nvim's
+// lua/config/keymaps.lua and lua/plugins/*.lua are the source of truth.
 [
   {
     "context": "Editor && vim_mode == normal && !menu",
@@ -7,43 +9,59 @@
       "space f f": "file_finder::Toggle", // <leader>ff find files
       "space s g": "pane::DeploySearch", // <leader>sg live grep (project search)
       "space f b": "tab_switcher::Toggle", // <leader>fb buffers (open tabs)
-      "space f l": "tab_switcher::Toggle", // <leader>fl harpoon list (open tabs)
+      "space u c": "theme_selector::Toggle", // <leader>uc colorscheme picker
 
-      // ---- Explorer / git ----
+      // ---- Explorer (snacks explorer / oil) ----
       "space e": "project_panel::Toggle", // <leader>e file explorer (open/close)
-      "space g g": "git_panel::ToggleFocus", // <leader>gg lazygit (git panel)
+      "-": "pane::RevealInProjectPanel", // - oil: current file's directory
 
-      // ---- Tab jumping ----
-      "space 1": ["pane::ActivateItem", 0], // <leader>1 -> tab 1
-      "space 2": ["pane::ActivateItem", 1], // <leader>2 -> tab 2
-      "space 3": ["pane::ActivateItem", 2], // <leader>3 -> tab 3
-      "space 4": ["pane::ActivateItem", 3], // <leader>4 -> tab 4
-      "space 5": ["pane::ActivateItem", 4], // <leader>5 -> tab 5
-      "ctrl-p": "pane::ActivatePreviousItem", // <C-p> cycle to previous tab
-      "ctrl-n": "pane::ActivateNextItem", // <C-n> cycle to next tab
-      "shift-h": "pane::ActivatePreviousItem", // H previous tab
-      "shift-l": "pane::ActivateNextItem", // L next tab
-
-      // ---- LSP ----
-      "g d": "editor::GoToDefinition", // gd goto definition (already a Zed default)
-      "space r n": "editor::Rename", // <leader>rn rename
-      "space c a": "editor::ToggleCodeActions", // <leader>ca code action
-      "shift-k": "editor::Hover", // K hover / diagnostics (already a Zed default)
-
-      // ---- Diagnostics ----
-      "space q": "diagnostics::Deploy", // <leader>q open problems (quickfix list)
-      "space ]": "editor::GoToDiagnostic", // <leader>] next diagnostic
-      "space [": "editor::GoToPreviousDiagnostic", // <leader>[ previous diagnostic
-      "space d": "editor::Hover", // <leader>d line diagnostics popup
-      "space u c": "theme_selector::Toggle", // <leader>uc theme picker
-      "space u d": "editor::ToggleDiagnostics", // <leader>ud toggle diagnostics
-      "space t t": "editor::ToggleInlineDiagnostics", // <leader>tt toggle inline diagnostics
+      // ---- Harpoon -> pinned tabs (pinned tabs sit first, so 1-5 hit them) ----
+      "space h": "pane::TogglePinTab", // <leader>h harpoon add
+      "space f l": "tab_switcher::Toggle", // <leader>fl harpoon list
+      "space 1": ["pane::ActivateItem", 0], // <leader>1 harpoon file 1
+      "space 2": ["pane::ActivateItem", 1], // <leader>2 harpoon file 2
+      "space 3": ["pane::ActivateItem", 2], // <leader>3 harpoon file 3
+      "space 4": ["pane::ActivateItem", 3], // <leader>4 harpoon file 4
+      "space 5": ["pane::ActivateItem", 4], // <leader>5 harpoon file 5
+      "ctrl-p": "pane::ActivatePreviousItem", // <C-p> harpoon prev
+      "ctrl-n": "pane::ActivateNextItem", // <C-n> harpoon next
+      "shift-h": "pane::ActivatePreviousItem", // H previous buffer
+      "shift-l": "pane::ActivateNextItem", // L next buffer
 
       // ---- Buffers ----
       "space b d": "pane::CloseActiveItem", // <leader>bd close current buffer
       "space b a": "pane::CloseOtherItems", // <leader>ba close all other buffers
 
-      // ---- Pane navigation (vim-tmux-navigator analog) ----
+      // ---- LSP (lspconfig.lua; gd and K are Zed vim defaults too) ----
+      "g d": "editor::GoToDefinition", // gd goto definition
+      "space r n": "editor::Rename", // <leader>rn rename
+      "space c a": "editor::ToggleCodeActions", // <leader>ca code action
+      "shift-k": "editor::Hover", // K hover docs + diagnostic
+
+      // ---- Diagnostics (keymaps.lua) ----
+      "space q": "diagnostics::Deploy", // <leader>q diagnostics list
+      "space ]": "editor::GoToDiagnostic", // <leader>] next diagnostic
+      "space [": "editor::GoToPreviousDiagnostic", // <leader>[ previous diagnostic
+      "space d": "editor::Hover", // <leader>d line diagnostics popup
+      "space u d": "editor::ToggleDiagnostics", // <leader>ud toggle diagnostics
+
+      // ---- Git (lazygit via tasks.json + fugitive.lua) ----
+      "space g g": ["task::Spawn", { "task_name": "lazygit" }], // <leader>gg lazygit
+      "space g s": "git_panel::ToggleFocus", // <leader>gs git status
+      "space g b": "git::Blame", // <leader>gb blame
+      "space g d": "git::Diff", // <leader>gd diff
+      "space g l": "git::FileHistory", // <leader>gl log
+      "space g w": "git::StageFile", // <leader>gw stage current file
+      "space g c": "git::Commit", // <leader>gc commit
+      "space g p": "git::Push", // <leader>gp push
+      "space g u": "git::Pull", // <leader>gu pull
+      "space g o": "editor::OpenPermalinkToLine", // <leader>go open on GitHub (:GBrowse)
+
+      // ---- Tests (neotest.lua -> Zed tasks) ----
+      "space t t": "editor::SpawnNearestTask", // <leader>tt run nearest test
+      "space t a": "task::Spawn", // <leader>ta pick a test/task to run
+
+      // ---- Pane navigation (alt-hjkl, keymaps.lua) ----
       "alt-h": "workspace::ActivatePaneLeft",
       "alt-j": "workspace::ActivatePaneDown",
       "alt-k": "workspace::ActivatePaneUp",
@@ -59,11 +77,12 @@
     }
   },
   {
-    // Visual mode line moves: visual J/K from nvim's keymaps.lua
     "context": "Editor && vim_mode == visual && !menu",
     "bindings": {
       "shift-j": "editor::MoveLineDown", // J move selected lines down
-      "shift-k": "editor::MoveLineUp" // K move selected lines up
+      "shift-k": "editor::MoveLineUp", // K move selected lines up
+      "space p": ["workspace::SendKeystrokes", "\" _ d shift-p"], // <leader>p paste without yanking
+      "space g b": "git::Blame" // <leader>gb blame (selection)
     }
   },
   {
@@ -73,7 +92,8 @@
       "space space": "file_finder::Toggle",
       "space f f": "file_finder::Toggle",
       "space e": "project_panel::Toggle",
-      "space g g": "git_panel::ToggleFocus"
+      "space g g": ["task::Spawn", { "task_name": "lazygit" }],
+      "space g s": "git_panel::ToggleFocus"
     }
   },
   {
@@ -85,10 +105,10 @@
     }
   },
   {
-    // Same for the git panel: when it has focus, space g g closes it.
+    // Same for the git panel: when it has focus, space g s closes it.
     "context": "GitPanel",
     "bindings": {
-      "space g g": "git_panel::Close"
+      "space g s": "git_panel::Close"
     }
   },
   {

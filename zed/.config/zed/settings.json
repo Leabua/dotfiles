@@ -1,39 +1,88 @@
+// Mirrors ~/.config/nvim as closely as Zed allows. Where a setting maps to an
+// nvim file, the file is named so the two can be kept in step.
 {
   "cli_default_open_behavior": "existing_window",
-  "cursor_blink": false,
-  "relative_line_numbers": "enabled",
   "session": {
     "trust_all_worktrees": true
   },
+
+  // ---- Editor (nvim: lua/config/options.lua) ----
   "vim_mode": true,
+  "vim": {
+    "use_smartcase_find": true // ignorecase + smartcase
+  },
+  "relative_line_numbers": "enabled", // number + relativenumber
+  "cursor_blink": false,
+  "tab_size": 2, // expandtab, shiftwidth=2
+  "hard_tabs": false,
+  "soft_wrap": "none", // nowrap
+  "vertical_scroll_margin": 8, // scrolloff=8
+  "ui_font_size": 16,
+  "buffer_font_size": 15,
+
+  // ---- Look (nvim: plugins/colors.lua = transparent nightfox) ----
+  // The nvim-nightfox extension provides these themes; the theme named before
+  // (Terafox) came from it too, but the extension was never installed, so Zed
+  // fell back to its default and logged an error every launch.
+  "theme": {
+    "mode": "dark",
+    "light": "Dayfox - blurred",
+    "dark": "Nightfox - blurred"
+  },
   "icon_theme": {
     "mode": "dark",
     "light": "Zed (Default)",
     "dark": "Zed (Default)"
   },
-  "ui_font_size": 16,
-  "buffer_font_size": 15,
-  "theme": {
-    "mode": "dark",
-    "light": "Rosé Pine",
-    "dark": "Terafox - blurred"
+  "auto_install_extensions": {
+    "nvim-nightfox": true,
+    "svelte": true,
+    "html": true
   },
+
+  // nvim has no AI completion. Zed's hosted predictions also fail on this
+  // account (402 Payment Required), so they stay hidden; ctrl-shift-c still
+  // toggles them per buffer.
+  "show_edit_predictions": false,
+
+  // ---- Formatting (nvim: plugins/conform.lua, format on save) ----
+  // JS/TS/JSON/HTML/CSS use prettier (Zed's default), Go gofmt and Rust rustfmt
+  // come from their language servers. Formatters that only exist in nvim's
+  // Mason folder are called from there, so both editors use the same binary.
+  "format_on_save": "on",
   "languages": {
-    "Nix": {
+    // Like nvim: the svelte server formats with the project's own prettier,
+    // plugins (svelte, tailwind class sorting) and prettier config. ESLint is
+    // off everywhere because nvim doesn't run it either; in Zed it was the
+    // heaviest process, started with an 8 GB heap limit on a 7.6 GB machine.
+    "Svelte": {
       "formatter": "language_server",
-      "format_on_save": "on"
-    }
-  },
-  "lsp": {
-    "nixd": {
-      "settings": {
-        "nixd": {
-          "nixpkgs": {
-            "expr": "import (builtins.getFlake \"/home/leabua/dotfiles/nixos\").inputs.nixpkgs {}"
-          },
-          "formatting": {
-            "command": ["nixfmt"]
-          }
+      "language_servers": ["!eslint", "..."]
+    },
+    "JavaScript": { "language_servers": ["!eslint", "..."] },
+    "TypeScript": { "language_servers": ["!eslint", "..."] },
+    "TSX": { "language_servers": ["!eslint", "..."] },
+    "Lua": {
+      "formatter": {
+        "external": {
+          "command": "/home/leabua/.local/share/nvim/mason/bin/stylua",
+          "arguments": ["--stdin-filepath", "{buffer_path}", "-"]
+        }
+      }
+    },
+    "Python": {
+      "formatter": {
+        "external": {
+          "command": "/home/leabua/.local/share/nvim/mason/bin/black",
+          "arguments": ["--quiet", "--stdin-filename", "{buffer_path}", "-"]
+        }
+      }
+    },
+    "Shell Script": {
+      "formatter": {
+        "external": {
+          "command": "/home/leabua/.local/share/nvim/mason/bin/shfmt",
+          "arguments": ["--filename", "{buffer_path}"]
         }
       }
     }

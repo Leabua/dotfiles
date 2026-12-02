@@ -1,27 +1,5 @@
 return {
 	{
-		"windwp/nvim-ts-autotag",
-		dependencies = { "nvim-treesitter/nvim-treesitter" },
-		ft = {
-			"html",
-			"xml",
-			"javascript",
-			"javascriptreact",
-			"jsx",
-			"typescript",
-			"typescriptreact",
-			"tsx",
-			"markdown",
-		},
-		opts = {
-			opts = {
-				enable_close = true, -- auto-close tags
-				enable_rename = true, -- keep the pair in sync when you edit one side
-				enable_close_on_slash = false,
-			},
-		},
-	},
-	{
 		"lewis6991/gitsigns.nvim",
 		event = { "BufReadPre", "BufNewFile" },
 		opts = {},
@@ -44,11 +22,8 @@ return {
 		"chentoast/marks.nvim",
 		event = { "BufReadPre", "BufNewFile" },
 		opts = {
-			default_mappings = true,
 			-- builtin marks shown in the gutter too (last insert, last change, etc.)
 			builtin_marks = { ".", "<", ">", "^" },
-			-- wrap around the buffer when jumping between marks
-			cyclic = true,
 			refresh_interval = 250,
 			sign_priority = { lower = 10, upper = 15, builtin = 8, bookmark = 20 },
 		},

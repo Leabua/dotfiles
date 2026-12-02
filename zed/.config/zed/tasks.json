@@ -1,0 +1,17 @@
+// Global tasks. lazygit mirrors nvim's <leader>gg (Snacks.lazygit()), bound to
+// space g g in keymap.json.
+[
+  {
+    "label": "lazygit",
+    "command": "lazygit",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "use_new_terminal": true,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "reveal_target": "center",
+    "hide": "always",
+    "shell": "system",
+    "show_summary": false,
+    "show_command": false
+  }
+]

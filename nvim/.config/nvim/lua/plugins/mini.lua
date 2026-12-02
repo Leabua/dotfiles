@@ -24,10 +24,18 @@ return {
 		event = "InsertEnter",
 		config = function()
 			require("mini.pairs").setup()
-			vim.keymap.set("i", "<CR>", "v:lua.MiniPairs.cr()", {
+			vim.keymap.set("i", "<CR>", function()
+				local tagpair = require("config.tagpair")
+				if tagpair.cursor_between_tags() then
+					tagpair.expand()
+					return ""
+				end
+				-- a Lua expr mapping must return the keys themselves, not the "v:lua..." string
+				return MiniPairs.cr()
+			end, {
 				-- makes enter in parenthesis send the closure one line below cursor so you don't end up with closing bracket on same line as cursor
 				expr = true,
-				replace_keycodes = false,
+				replace_keycodes = false, -- MiniPairs.cr() already returns raw keycodes
 				desc = "MiniPairs <CR>",
 			})
 		end,
