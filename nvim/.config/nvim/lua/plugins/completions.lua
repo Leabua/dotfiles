@@ -44,6 +44,20 @@ return {
 			},
 		},
 		completion = {
+			trigger = {
+				-- The svelte server lists `$` as a trigger character but answers a
+				-- `$`-triggered request with nothing (it's for $store in markup). blink
+				-- caches that empty list while you type `$de`, so $derived/$state never
+				-- show. Don't treat `$` as a trigger in svelte: the `d` after it then
+				-- asks normally and the runes come back.
+				show_on_blocked_trigger_characters = function()
+					local blocked = { " ", "\n", "\t" }
+					if vim.bo.filetype == "svelte" then
+						table.insert(blocked, "$")
+					end
+					return blocked
+				end,
+			},
 			list = {
 				selection = { preselect = true, auto_insert = false },
 			},
