@@ -3,8 +3,9 @@ command = command -v zsh >/dev/null && exec zsh || exec bash
 theme = cyberdream
 
 font-family = "Lilex VF"
+# font-family = "IBM Plex Mono Nerd"
 font-style = Normal
-font-size = 16
+font-size = 15
 font-feature = calt
 
 # window
