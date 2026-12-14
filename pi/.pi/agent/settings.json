@@ -1,12 +1,13 @@
 {
-  "lastChangelogVersion": "1.7.0",
+  "lastChangelogVersion": "1.8.0",
   "defaultProvider": "claude-bridge",
   "defaultModel": "claude-opus-5-5",
   "packages": [
-    "npm:pi-claude-bridge"
+    "npm:pi-claude-bridge",
+    "git:github.com/1broseidon/ketch"
   ],
   "enableInstallTelemetry": false,
-  "theme": "system",
+  "theme": "dark",
   "defaultThinkingLevel": "high",
   "deviceId": "99885015-0499-479c-b5ba-a40157963fe9"
 }

@@ -2,8 +2,6 @@ return {
 	"neovim/nvim-lspconfig",
 	event = { "BufReadPre", "BufNewFile" },
 	dependencies = {
-		-- mason first: its setup puts ~/.local/share/nvim/mason/bin on nvim's PATH,
-		-- which is where vim.lsp.enable and conform look for binaries
 		{ "mason-org/mason.nvim", cmd = "Mason", opts = {} },
 		"mason-org/mason-lspconfig.nvim",
 		"WhoIsSethDaniel/mason-tool-installer.nvim",
@@ -16,11 +14,6 @@ return {
 			capabilities = capabilities,
 		})
 
-		-- Unused variables/imports are reported by many servers (gopls,
-		-- basedpyright, ...) as ERRORS carrying the LSP `Unnecessary` tag. Nvim
-		-- draws those with the red error underline, which makes dead code look
-		-- like a real failure. Downgrade unnecessary-tagged errors to warnings
-		-- so only genuine errors stay red (warnings/info/hints are blue).
 		local publish_diagnostics = vim.lsp.handlers["textDocument/publishDiagnostics"]
 		vim.lsp.handlers["textDocument/publishDiagnostics"] = function(err, result, ctx, config)
 			local tags = vim.lsp.protocol.DiagnosticTag
@@ -53,8 +46,6 @@ return {
 			settings = {
 				basedpyright = {
 					analysis = {
-						-- "basic" stops flagging unannotated {} / [] (e.g. `bucket = {}`)
-						-- as errors while keeping real errors like undefined names.
 						typeCheckingMode = "basic",
 						diagnosticMode = "openFilesOnly",
 						autoSearchPaths = true,
@@ -78,21 +69,6 @@ return {
 			"ts_ls",
 		}
 
-		-- formatters conform.lua calls; rustfmt comes from rustup, not Mason
-		local tools = { "prettier", "stylua", "black", "shfmt" }
-
-		-- Mason installs anything missing in the background (:Mason to watch / manage).
-		-- automatic_enable is off because the vim.lsp.enable call below owns that list.
-		require("mason-lspconfig").setup({ automatic_enable = false })
-		require("mason-tool-installer").setup({
-			ensure_installed = vim.list_extend(vim.deepcopy(servers), tools),
-		})
-		-- it only checks on VimEnter; this plugin loads on the first buffer read,
-		-- which can come after that (opening nvim empty, then a file), so kick it here
-		if vim.v.vim_did_enter == 1 then
-			require("mason-tool-installer").run_on_start()
-		end
-
 		vim.lsp.config("rust_analyzer", {
 			settings = {
 				["rust-analyzer"] = {
@@ -101,7 +77,23 @@ return {
 			},
 		})
 
+		-- Enable first: starting the servers is the latency-critical part.
 		vim.lsp.enable(servers)
+
+		-- formatters conform.lua calls; rustfmt comes from rustup, not Mason
+		local tools = { "prettier", "stylua", "black", "shfmt" }
+
+		vim.schedule(function()
+			require("mason-lspconfig").setup({ automatic_enable = false })
+			require("mason-tool-installer").setup({
+				ensure_installed = vim.list_extend(vim.deepcopy(servers), tools),
+			})
+			-- it only checks on VimEnter; this plugin loads on the first buffer read,
+			-- which can come after that (opening nvim empty, then a file), so kick it here
+			if vim.v.vim_did_enter == 1 then
+				require("mason-tool-installer").run_on_start()
+			end
+		end)
 
 		-- Window id of the last combined K float, so a second K enters it.
 		local k_float_win = nil

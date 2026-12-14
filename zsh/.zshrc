@@ -89,8 +89,8 @@ alias gc='git add . && git commit -m'
 alias gp='git push --set-upstream origin HEAD'
 alias gs='git status'
 
-# HP Pavilion trackpad reset.
-alias trackpad='sudo modprobe -r psmouse && sudo modprobe psmouse'
+# HP Pavilion trackpad reset for when it suddenly stops working or glitches out.
+alias trackpad='sudo modprobe -r psmouse && sudo modprobe -r elan_i2c && sudo modprobe psmouse && sudo modprobe elan_i2c'
 
 # zsh-syntax-highlighting must be sourced last.
 _src /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh

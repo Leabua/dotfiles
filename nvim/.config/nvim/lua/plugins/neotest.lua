@@ -65,7 +65,9 @@ return {
 			callback = function(args)
 				local wins = vim.fn.win_findbuf(args.buf)
 				if wins[1] then
-					vim.defer_fn(function() center_float(wins[1]) end, 50)
+					vim.defer_fn(function()
+						center_float(wins[1])
+					end, 50)
 				end
 			end,
 		})
@@ -86,16 +88,65 @@ return {
 			end,
 		})
 	end,
+
 	-- <leader>t is the test group.
 	keys = {
-		{ "<leader>tt", function() run_and_show() end, desc = "Run nearest test" },
-		{ "<leader>tf", function() run_and_show(vim.fn.expand("%")) end, desc = "Run current test file" },
-		{ "<leader>ta", function() run_and_show(vim.fn.getcwd()) end, desc = "Run all tests" },
-		{ "<leader>ts", function() require("neotest").run.stop() end, desc = "Stop nearest test" },
-		{ "<leader>to", function() require("neotest").output.open({ last_run = true, enter = true, auto_close = true }) end, desc = "Show last test output (centered float)" },
-		{ "<leader>tp", function() require("neotest").output_panel.toggle() end, desc = "Toggle output panel" },
-		{ "<leader>tS", function() require("neotest").summary.toggle() end, desc = "Toggle test summary" },
-		{ "<leader>tw", function() require("neotest").watch.toggle(vim.fn.expand("%")) end, desc = "Watch current test file" },
+		{
+			"<leader>tt",
+			function()
+				run_and_show()
+			end,
+			desc = "Run nearest test",
+		},
+		{
+			"<leader>tf",
+			function()
+				run_and_show(vim.fn.expand("%"))
+			end,
+			desc = "Run current test file",
+		},
+		{
+			"<leader>ta",
+			function()
+				run_and_show(vim.fn.getcwd())
+			end,
+			desc = "Run all tests",
+		},
+		{
+			"<leader>ts",
+			function()
+				require("neotest").run.stop()
+			end,
+			desc = "Stop nearest test",
+		},
+		{
+			"<leader>to",
+			function()
+				require("neotest").output.open({ last_run = true, enter = true, auto_close = true })
+			end,
+			desc = "Show last test output (centered float)",
+		},
+		{
+			"<leader>tp",
+			function()
+				require("neotest").output_panel.toggle()
+			end,
+			desc = "Toggle output panel",
+		},
+		{
+			"<leader>tS",
+			function()
+				require("neotest").summary.toggle()
+			end,
+			desc = "Toggle test summary",
+		},
+		{
+			"<leader>tw",
+			function()
+				require("neotest").watch.toggle(vim.fn.expand("%"))
+			end,
+			desc = "Watch current test file",
+		},
 	},
 	config = function()
 		require("neotest").setup({

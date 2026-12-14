@@ -6,27 +6,29 @@ return {
 	config = function()
 		-- Install the parsers we use (async; a no-op if already installed).
 		-- Deferred: the installed-check isn't needed to draw the first frame.
-		vim.schedule(function() require("nvim-treesitter").install({
-			"lua",
-			"luadoc",
-			"vim",
-			"vimdoc",
-			"query",
-			"javascript",
-			"typescript",
-			"tsx",
-			"svelte",
-			"python",
-			"go",
-			"rust",
-			"c",
-			"cpp",
-			"bash",
-			"css",
-			"html",
-			"markdown",
-			"markdown_inline",
-		}) end)
+		vim.schedule(function()
+			require("nvim-treesitter").install({
+				"lua",
+				"luadoc",
+				"vim",
+				"vimdoc",
+				"query",
+				"javascript",
+				"typescript",
+				"tsx",
+				"svelte",
+				"python",
+				"go",
+				"rust",
+				"c",
+				"cpp",
+				"bash",
+				"css",
+				"html",
+				"markdown",
+				"markdown_inline",
+			})
+		end)
 
 		-- On the `main` branch highlighting/indent are no longer auto-enabled, so
 		-- start them ourselves for any buffer whose filetype has a parser installed.
