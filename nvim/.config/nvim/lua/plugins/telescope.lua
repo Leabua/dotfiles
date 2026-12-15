@@ -51,11 +51,16 @@ return {
 			desc = "Colorschemes (preview)",
 		},
 	},
+
 	config = function()
 		require("telescope").setup({
 			defaults = {
 				layout_config = {
 					prompt_position = "top",
+					width = 0.85,
+					horizontal = {
+						preview_width = 0.6,
+					},
 				},
 				sorting_strategy = "ascending",
 			},
@@ -64,6 +69,7 @@ return {
 					hidden = true,
 					file_ignore_patterns = { "%.git/" },
 				},
+
 				-- match find_files: let ripgrep search hidden files too (still skip .git)
 				live_grep = {
 					additional_args = function()

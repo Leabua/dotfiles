@@ -24,7 +24,8 @@ end
 -- from expr mappings, where editing the buffer directly is not allowed.
 function M.expand()
 	vim.schedule(function()
-		local row, col = unpack(vim.api.nvim_win_get_cursor(0))
+		local cursor = vim.api.nvim_win_get_cursor(0)
+		local row, col = cursor[1], cursor[2]
 		local line = vim.api.nvim_get_current_line()
 		local indent = line:match("^%s*")
 		local step = vim.bo.expandtab and string.rep(" ", vim.fn.shiftwidth()) or "\t"

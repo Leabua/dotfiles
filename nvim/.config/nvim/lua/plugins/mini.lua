@@ -23,11 +23,13 @@ return {
 		"echasnovski/mini.pairs",
 		event = "InsertEnter",
 		config = function()
-			require("mini.pairs").setup()
+			local MiniPairs = require("mini.pairs")
+			MiniPairs.setup()
+
 			vim.keymap.set("i", "<CR>", function()
 				local tagpair = require("config.tagpair")
 				if tagpair.cursor_between_tags() then
-					tagpair.expand()
+					vim.schedule(tagpair.expand)
 					return ""
 				end
 				-- a Lua expr mapping must return the keys themselves, not the "v:lua..." string

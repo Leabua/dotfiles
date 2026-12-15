@@ -20,7 +20,7 @@ end, { desc = "Toggle Diagnostics" })
 
 keymap("n", "<Esc>", "<cmd>nohlsearch<CR>", { desc = "Clear search highlights" })
 
--- move things nicely in visual mode
+-- move things easily in visual mode
 keymap("v", "J", ":m '>+1<CR>gv=gv", { silent = true, desc = "Move selected lines down" })
 keymap("v", "K", ":m '<-2<CR>gv=gv", { silent = true, desc = "Move selected lines up" })
 
@@ -58,8 +58,7 @@ keymap("n", "<leader>bd", "<cmd>bd<cr>", { desc = "Close current bugger" })
 require("config.herdr")
 
 -- Smart pane navigation: alt+h/j/k/l move between nvim splits, tmux panes
--- and herdr panes. tmux forwards the chord into nvim when vim is in the pane;
--- at a split edge we hand it back to tmux before falling through to herdr.
+-- and herdr panes.
 local herdr_dir = { h = "left", j = "down", k = "up", l = "right" }
 local tmux_dir = { h = "L", j = "D", k = "U", l = "R" }
 local tmux_edge = { h = "pane_at_left", j = "pane_at_bottom", k = "pane_at_top", l = "pane_at_right" }
