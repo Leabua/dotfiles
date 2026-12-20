@@ -9,7 +9,7 @@ return {
 			{
 				"<leader>gg",
 				function()
-					Snacks.lazygit()
+					require("snacks").lazygit()
 				end,
 				desc = "Lazygit",
 			},
@@ -17,7 +17,7 @@ return {
 			{
 				"<leader>e",
 				function()
-					Snacks.explorer()
+					require("snacks").explorer()
 				end,
 				desc = "File Explorer",
 			},
@@ -58,7 +58,7 @@ return {
 					keys = {
 						{ icon = "󰈞", key = "f", desc = "Find File", action = ":Telescope find_files" },
 						{ icon = "󰝒", key = "n", desc = "New File", action = ":ene | startinsert" },
-						{ icon = "󰊄", key = "g", desc = "Find Text", action = ":Telescope live_grep" },
+						{ icon = "󰊄", key = "s", desc = "Find Text", action = ":Telescope live_grep" },
 						{ icon = "󱋡", key = "r", desc = "Recent Files", action = ":Telescope oldfiles" },
 						{
 							icon = "󰒓",

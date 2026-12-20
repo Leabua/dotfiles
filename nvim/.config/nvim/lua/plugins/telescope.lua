@@ -55,6 +55,7 @@ return {
 	config = function()
 		require("telescope").setup({
 			defaults = {
+				initial_mode = "insert",
 				layout_config = {
 					prompt_position = "top",
 					width = 0.85,
