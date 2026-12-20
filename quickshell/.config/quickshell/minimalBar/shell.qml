@@ -118,6 +118,9 @@ ShellRoot {
     // ------- single-instance low-battery notifier (fires once, not per-screen) -------
     BatteryWarnings {}
 
+    // airplane mode (all radios rfkill-blocked) -> toast on / off
+    AirplaneWatcher {}
+
     // ------- menus: mounted once, opened via bar clicks / ipc -------
     LazyLoader {
         source: "menus/audio/AudioMenu.qml"

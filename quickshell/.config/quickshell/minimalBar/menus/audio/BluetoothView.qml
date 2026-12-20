@@ -148,12 +148,26 @@ ColumnLayout {
         }
     }
 
-    function togglePower(): void {
-        if (root.adapter) {
-            if (root.adapter.enabled)
-                root.stopScanning();
-            root.adapter.enabled = !root.adapter.enabled;
+    // rfkill soft-block (airplane key, resume from suspend, ...) makes BlueZ refuse to power on -> clear it first
+    Process {
+        id: unblockProc
+        command: ["rfkill", "unblock", "bluetooth"]
+        onExited: {
+            if (root.adapter)
+                root.adapter.enabled = true;
         }
+    }
+
+    function togglePower(): void {
+        if (!root.adapter)
+            return;
+        if (root.adapter.state === BluetoothAdapterState.Blocked) {
+            unblockProc.running = true;
+            return;
+        }
+        if (root.adapter.enabled)
+            root.stopScanning();
+        root.adapter.enabled = !root.adapter.enabled;
     }
 
     function toggleScan(): void {
