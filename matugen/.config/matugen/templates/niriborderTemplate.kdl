@@ -3,6 +3,6 @@
 // Included by niri/modules/looknfeel.kdl; same { tertiary, primary } stops as hyprborder.
 layout {
     border {
-        active-gradient from="#{{colors.tertiary.default.hex_stripped}}" to="#{{colors.primary.default.hex_stripped}}" angle=45
+        active-gradient from="#{{colors.tertiary_fixed_dim.default.hex_stripped}}" to="#{{colors.primary_fixed_dim.default.hex_stripped}}" angle=45
     }
 }

@@ -2,4 +2,4 @@
 -- (rotate_wallpaper.sh runs `matugen image`, which processes every template in config.toml).
 -- Consumed by hypr/modules/looknfeel.lua via dofile(); returns the active-border gradient
 -- stops: { tertiary, primary }. Angle is kept in looknfeel.lua (45deg).
-return { "rgb({{colors.tertiary.default.hex_stripped}})", "rgb({{colors.primary.default.hex_stripped}})" }
+return { "rgb({{colors.tertiary_fixed_dim.default.hex_stripped}})", "rgb({{colors.primary_fixed_dim.default.hex_stripped}})" }

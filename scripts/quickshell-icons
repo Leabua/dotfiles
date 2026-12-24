@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the Quickshell icon theme: minimalBar's line icons, inked in the wallpaper accent.
+"""Build the Quickshell icon theme: the shell's line icons, inked in the wallpaper accent.
 
 Matugen runs this after writing ~/.config/gtk-3.0/quickshell-colors.css. File, folder,
 device and toolbar icons are drawn here; everything else falls through to Papirus-Dark.
@@ -242,7 +242,7 @@ def index_theme(contexts: list[str]) -> str:
     lines = [
         "[Icon Theme]",
         "Name=Quickshell",
-        "Comment=minimalBar line icons inked in the wallpaper accent; Papirus Dark for the rest",
+        "Comment=Quickshell line icons inked in the wallpaper accent; Papirus Dark for the rest",
         "Inherits=Papirus-Dark,Adwaita,hicolor",
         f"Directories={','.join(dirs)}",
         "",

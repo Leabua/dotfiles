@@ -19,15 +19,13 @@ let
   };
 in
 {
-  # Apple's San Francisco family, hyprlock's clock, monospace / Nerd Font faces,
-  # and Roboto Flex (niriBar's Material 3 face; its width axis draws the tall
-  # stacked clock).
+  # Apple's San Francisco family, hyprlock's clock, and monospace / Nerd Font
+  # faces. The Quickshell shell bundles its own (Inter and Figtree).
   fonts.packages = with pkgs; [
     appleFonts.sf-pro
     appleFonts.sf-mono
     pixelify-sans
     maple-mono.NF
     # nerd-fonts.iosevka
-    # roboto-flex
   ];
 }

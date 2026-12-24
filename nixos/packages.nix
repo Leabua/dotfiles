@@ -20,7 +20,7 @@
     pavucontrol
     playerctl
 
-    # Quickshell, plus QtMultimedia and extra image formats so minimalBar's
+    # Quickshell, plus QtMultimedia and extra image formats so the shell's
     # file preview can play video / audio and show webp images.
     (symlinkJoin {
       name = "quickshell-with-media";

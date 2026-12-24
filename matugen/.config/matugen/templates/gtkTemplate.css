@@ -1,2 +1,2 @@
-@define-color qs_primary {{ colors.primary.default.hex }};
-@define-color qs_tertiary {{ colors.tertiary.default.hex }};
+@define-color qs_primary {{ colors.primary_fixed_dim.default.hex }};
+@define-color qs_tertiary {{ colors.tertiary_fixed_dim.default.hex }};

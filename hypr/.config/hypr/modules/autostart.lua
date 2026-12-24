@@ -5,7 +5,7 @@ hl.on("hyprland.start", function()
 	)
 	-- dark mode for every app (portal-aware apps read color-scheme) + no min/max/close buttons on GTK headerbars
 	hl.exec_cmd("gsettings set org.gnome.desktop.interface color-scheme prefer-dark && gsettings set org.gnome.desktop.interface gtk-theme Adwaita-dark && gsettings set org.gnome.desktop.wm.preferences button-layout ''")
-	hl.exec_cmd("qs -p $HOME/.config/quickshell/minimalBar")
+	hl.exec_cmd("qs -c shell")
 	hl.exec_cmd("awww-daemon")
 	hl.exec_cmd("nm-applet")
 	hl.exec_cmd("hypridle")

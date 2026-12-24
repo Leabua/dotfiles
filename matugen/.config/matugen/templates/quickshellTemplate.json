@@ -1,4 +1,4 @@
 {
-  "primary": "{{ colors.primary.default.hex }}",
-  "tertiary": "{{ colors.tertiary.default.hex }}"
+  "accent": "{{ colors.primary_fixed_dim.default.hex }}",
+  "accent_alt": "{{ colors.tertiary_fixed_dim.default.hex }}"
 }
