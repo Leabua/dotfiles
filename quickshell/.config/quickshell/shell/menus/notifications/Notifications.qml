@@ -129,6 +129,14 @@ Scope {
                     readonly property bool isBattery: card.modelData.appName === "Battery"
                     readonly property color headingColor: card.modelData.urgency === NotificationUrgency.Critical ? Theme.destructive : card.isBattery ? Theme.warning : Theme.foreground
 
+                    // name the sender only when nothing else does: no icon, and the title doesn't already say it
+                    readonly property bool showAppName: {
+                        const name = card.modelData.appName;
+                        if (name === "" || name === "notify-send" || card.isBattery || avatarIcon.status === Image.Ready || avatarIcon.status === Image.Loading)
+                            return false;
+                        return !card.modelData.summary.toLowerCase().includes(name.toLowerCase());
+                    }
+
                     Timer {
                         running: !card.persistent
                         interval: card.modelData.expireTimeout > 0 ? card.modelData.expireTimeout * 1000 : (card.modelData.urgency === NotificationUrgency.Critical ? 15000 : 5000)
@@ -179,13 +187,21 @@ Scope {
 
                             Rectangle {
                                 id: avatar
-                                Layout.alignment: Qt.AlignTop
+                                Layout.alignment: Qt.AlignVCenter
                                 Layout.preferredWidth: 36
                                 Layout.preferredHeight: 36
                                 radius: Theme.radiusControl
                                 color: Theme.muted
 
-                                readonly property string iconSource: card.modelData.image !== "" ? card.modelData.image : (card.modelData.appIcon !== "" ? Quickshell.iconPath(card.modelData.appIcon, true) : "")
+                                readonly property string iconSource: {
+                                    const image = card.modelData.image;
+                                    const themed = "image://icon/";
+                                    // themed names go through iconPath, so one the theme lacks falls back to the initial
+                                    if (image !== "" && !image.startsWith(themed))
+                                        return image;
+                                    const name = image !== "" ? image.slice(themed.length) : card.modelData.appIcon;
+                                    return name !== "" ? Quickshell.iconPath(name, true) : "";
+                                }
 
                                 Image {
                                     id: avatarIcon
@@ -218,11 +234,13 @@ Scope {
 
                             ColumnLayout {
                                 Layout.fillWidth: true
+                                Layout.fillHeight: false // keep the lines together, centred against the icon
+                                Layout.alignment: Qt.AlignVCenter
                                 spacing: 2
 
                                 Text {
                                     Layout.fillWidth: true
-                                    visible: card.modelData.appName !== ""
+                                    visible: card.showAppName
                                     text: card.modelData.appName
                                     textFormat: Text.PlainText
                                     color: Theme.subtleForeground
