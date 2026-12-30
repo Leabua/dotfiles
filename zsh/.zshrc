@@ -90,7 +90,7 @@ alias gp='git push --set-upstream origin HEAD'
 alias gs='git status'
 
 # HP Pavilion trackpad reset for when it suddenly stops working or glitches out.
-alias trackpad='~/.local/bin/trackpad-reset'
+alias trackpad='trackpad-reset'
 
 # zsh-syntax-highlighting must be sourced last.
 _src /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh

@@ -1,0 +1,80 @@
+#!/bin/sh
+# Reset the HP Pavilion Elan touchpad.
+#
+# The touchpad is a PS/2 Elantech device (psmouse, elantech_smbus=1) that
+# hands off to an SMBus companion (elan_i2c on i2c-6 addr 0x15). When the
+# controller latches up (e.g. across S3 suspend/resume) it can get stuck
+# firing ~100 interrupts/sec, and libinput sees a dead/jittery touchpad.
+#
+# Removing psmouse destroys the SMBus companion asynchronously via a
+# workqueue, so we must wait for 6-0015 to disappear before reloading.
+# This script asks for sudo once and then does the whole sequence as root.
+set -eu
+
+if [ "$(id -u)" -ne 0 ]; then
+    exec sudo -- "$0" "$@"
+fi
+
+I2C_DEV=6-0015
+SERIO_DEV=serio1
+
+wait_gone() {
+    i=0
+    while [ -e "$1" ] && [ "$i" -lt 100 ]; do
+        sleep 0.1
+        i=$((i + 1))
+    done
+    [ ! -e "$1" ]
+}
+
+wait_present() {
+    i=0
+    while [ ! -e "$1" ] && [ "$i" -lt 100 ]; do
+        sleep 0.1
+        i=$((i + 1))
+    done
+    [ -e "$1" ]
+}
+
+# Consumer first, then the PS/2 supplier that owns the SMBus companion.
+modprobe -r elan_i2c 2>/dev/null || true
+if ! modprobe -r psmouse 2>/dev/null; then
+    echo "$SERIO_DEV" > /sys/bus/serio/drivers/psmouse/unbind
+fi
+
+if ! wait_gone "/sys/bus/i2c/devices/$I2C_DEV"; then
+    echo "trackpad-reset: SMBus companion $I2C_DEV did not go away" >&2
+    exit 1
+fi
+
+# Reload psmouse: /etc/modprobe.d/psmouse-elantech.conf supplies
+# elantech_smbus=1, which recreates 6-0015 and autoloads elan_i2c.
+modprobe psmouse
+if ! wait_present "/sys/bus/i2c/devices/$I2C_DEV"; then
+    echo "trackpad-reset: SMBus companion $I2C_DEV did not come back" >&2
+    exit 1
+fi
+modprobe elan_i2c 2>/dev/null || true
+
+# Ensure the driver is bound (modalias autoload normally handles this).
+if [ -w /sys/bus/i2c/drivers/elan_i2c/bind ]; then
+    echo "$I2C_DEV" > /sys/bus/i2c/drivers/elan_i2c/bind 2>/dev/null || true
+fi
+
+i=0
+while [ ! -e "/sys/bus/i2c/devices/$I2C_DEV/input" ] && [ "$i" -lt 100 ]; do
+    sleep 0.1
+    i=$((i + 1))
+done
+
+found=0
+for name in /sys/bus/i2c/devices/"$I2C_DEV"/input/input*/name; do
+    if [ -e "$name" ]; then
+        printf 'trackpad-reset: OK (%s)\n' "$(cat "$name")"
+        found=1
+    fi
+done
+if [ "$found" -eq 0 ]; then
+    echo "trackpad-reset: no input device appeared" >&2
+    exit 1
+fi
