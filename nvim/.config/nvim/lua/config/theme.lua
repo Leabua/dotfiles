@@ -1,12 +1,11 @@
 -- Shared colorscheme behaviour, applied to EVERY scheme
---  * strip the "canvas" backgrounds so the terminal shows through (transparency)
+--  * strip the "canvas" backgrounds so the terminal background always wins  
 --  * kill italics everywhere except comments
 --  * remember the last-picked scheme (colors.lua restores it on the next launch)
 
 local M = {}
 
--- Groups whose background we blank out. These are the editor "canvas" + chrome;
--- syntax/selection groups keep their backgrounds on purpose.
+-- Groups whose background we blank out. 
 local transparent_groups = {
 	-- editor core
 	"Normal",
@@ -38,8 +37,7 @@ local transparent_groups = {
 	"CursorLineNr",
 	"FoldColumn",
 
-	-- diagnostic + git signs (themes often tint these even with transparency on;
-	-- this is what bled into the noice borders)
+	-- diagnostics
 	"DiagnosticSignError",
 	"DiagnosticSignWarn",
 	"DiagnosticSignInfo",
@@ -61,23 +59,16 @@ local function strip_backgrounds()
 	end
 end
 
--- Comments stay italic; strip italic from everything else. Runs over every
--- highlight group the active scheme defines, so it works for any colorscheme
--- without per-theme configuration.
-
+-- Comments stay italic; strip italic from everything else. 
 local function fix_italics()
 	for name, def in pairs(vim.api.nvim_get_hl(0, {})) do
-		if def.italic and not name:find("omment") and not name:find("[Ii]talic") and not name:find("[Ee]mphasis") then
+		if def.italic and not name:find("comment") and not name:find("[Ii]talic") and not name:find("[Ee]mphasis") then
 			def.italic = nil
-			-- pcall so one group whose def can't round-trip through nvim_set_hl
-			-- can't abort the sweep and leave later groups (e.g. @variable) italic.
 			pcall(vim.api.nvim_set_hl, 0, name, def)
 		end
 	end
 
-	-- Make sure comments *are* italic, even on schemes that don't do it
-	-- by default (github, poimandres), so comments are the one italic exception.
-
+	-- Make sure comments *are* italic
 	for _, name in ipairs({ "Comment", "@comment", "@comment.documentation" }) do
 		local hl = vim.api.nvim_get_hl(0, { name = name, link = false })
 		if next(hl) ~= nil then
@@ -88,10 +79,6 @@ local function fix_italics()
 end
 
 -- Fixed diagnostic underline colors for EVERY scheme: red errors, blue rest.
--- Without this each scheme brings its own (often yellow/orange warns), and a
--- scheme with no `sp` color renders the undercurl in the text's own color,
--- which says nothing. Fixed hex so it never shifts between schemes.
-
 local function fix_diagnostics()
 	local underline = { undercurl = true, underline = true }
 	vim.api.nvim_set_hl(0, "DiagnosticUnderlineError", vim.tbl_extend("force", underline, { sp = "#ff5d5d" }))
@@ -101,7 +88,7 @@ local function fix_diagnostics()
 	vim.api.nvim_set_hl(0, "DiagnosticUnnecessary", vim.tbl_extend("force", underline, { sp = "#5aa9e6" }))
 end
 
--- Where the last-picked scheme is remembered between launches.
+-- The last-picked scheme is remembered between launches.
 local persist_path = vim.fn.stdpath("state") .. "/last_colorscheme"
 
 function M.save(name)
@@ -125,11 +112,7 @@ local function apply_fixes()
 	pcall(fix_diagnostics)
 end
 
--- Re-assert the fixes once the dust settles, debounced. Telescope's colorscheme
--- picker (<leader>uc) applies schemes asynchronously -- rapid previews plus an
--- Esc-restore -- and the immediate ColorScheme pass can race that, leaving the
--- scheme that's actually on screen un-stripped and the wrong name persisted.
--- Renormalise + persist ~50ms after the last change, from whatever won.
+-- Re-assert the fixes once everything else has happened
 
 local reassert_gen = 0
 local function schedule_reassert()

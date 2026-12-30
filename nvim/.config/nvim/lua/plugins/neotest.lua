@@ -38,117 +38,18 @@ local function center_float(win)
 	})
 end
 
-local function run_and_show(args)
-	local neotest = require("neotest")
-	-- Outside a test file, run the current package/directory instead of "No tests found".
-	if not args and not is_test_file(vim.fn.expand("%:p")) then
-		args = vim.fn.expand("%:p:h")
-	end
-	neotest.run.run(args)
-	neotest.summary.open({ enter = true }) -- focus summary so `q` closes it
-end
-
-return {
-	"nvim-neotest/neotest",
-	dependencies = {
-		"nvim-neotest/nvim-nio",
-		"nvim-lua/plenary.nvim",
-		{ "fredrikaverpil/neotest-golang", version = "*" },
-		"nvim-neotest/neotest-jest",
-		"marilari88/neotest-vitest",
-		"nvim-neotest/neotest-python",
-	},
-	init = function()
-		-- Every neotest output float (including `o` in the summary) gets centered.
-		vim.api.nvim_create_autocmd("FileType", {
-			pattern = "neotest-output",
-			callback = function(args)
-				local wins = vim.fn.win_findbuf(args.buf)
-				if wins[1] then
-					vim.defer_fn(function()
-						center_float(wins[1])
-					end, 50)
-				end
-			end,
-		})
-		-- Give the summary its own background so the split edge is obvious.
-		vim.api.nvim_create_autocmd("FileType", {
-			pattern = "neotest-summary",
-			callback = function()
-				style_summary_window(vim.api.nvim_get_current_win())
-			end,
-		})
-		vim.api.nvim_create_autocmd("ColorScheme", {
-			callback = function()
-				for _, win in ipairs(vim.api.nvim_list_wins()) do
-					if vim.bo[vim.api.nvim_win_get_buf(win)].filetype == "neotest-summary" then
-						style_summary_window(win)
-					end
-				end
-			end,
-		})
-	end,
-
-	-- <leader>t is the test group.
-	keys = {
-		{
-			"<leader>tt",
-			function()
-				run_and_show()
-			end,
-			desc = "Run nearest test",
-		},
-		{
-			"<leader>tf",
-			function()
-				run_and_show(vim.fn.expand("%"))
-			end,
-			desc = "Run current test file",
-		},
-		{
-			"<leader>ta",
-			function()
-				run_and_show(vim.fn.getcwd())
-			end,
-			desc = "Run all tests",
-		},
-		{
-			"<leader>ts",
-			function()
-				require("neotest").run.stop()
-			end,
-			desc = "Stop nearest test",
-		},
-		{
-			"<leader>to",
-			function()
-				require("neotest").output.open({ last_run = true, enter = true, auto_close = true })
-			end,
-			desc = "Show last test output (centered float)",
-		},
-		{
-			"<leader>tp",
-			function()
-				require("neotest").output_panel.toggle()
-			end,
-			desc = "Toggle output panel",
-		},
-		{
-			"<leader>tS",
-			function()
-				require("neotest").summary.toggle()
-			end,
-			desc = "Toggle test summary",
-		},
-		{
-			"<leader>tw",
-			function()
-				require("neotest").watch.toggle(vim.fn.expand("%"))
-			end,
-			desc = "Watch current test file",
-		},
-	},
-	config = function()
+local ready = false
+local function neotest()
+	if not ready then
+		ready = true
+		require("config.pack").load(
+			"nvim-nio",
+			"neotest",
+			"neotest-golang",
+			"neotest-jest",
+			"neotest-vitest",
+			"neotest-python"
+		)
 		require("neotest").setup({
 			icons = {
 				passed = "✓",
@@ -158,19 +59,16 @@ return {
 			},
 			summary = {
 				open = "botright vsplit | vertical resize 45",
-				expand_errors = false, -- keep the tree to names + statuses
+				expand_errors = false,
 			},
 			floating = {
 				border = "rounded",
 			},
 			output = {
-				open_on_run = false, -- don't dump failures on screen; use <leader>to
+				open_on_run = false,
 			},
 			adapters = {
 				require("neotest-golang")({
-					-- Uses `go test -json` by default. For more reliable output install
-					-- gotestsum (`go install gotest.tools/gotestsum@latest`) and set
-					-- runner = "gotestsum".
 				}),
 				require("neotest-jest")({}),
 				require("neotest-vitest")({
@@ -179,9 +77,70 @@ return {
 					end,
 				}),
 				require("neotest-python")({
-					-- Auto-detects pytest/unittest; set runner = "pytest" to force one.
 				}),
 			},
 		})
+	end
+	return require("neotest")
+end
+
+local function run_and_show(args)
+	if not args and not is_test_file(vim.fn.expand("%:p")) then
+		args = vim.fn.expand("%:p:h")
+	end
+	neotest().run.run(args)
+	neotest().summary.open({ enter = true })
+end
+
+vim.api.nvim_create_autocmd("FileType", {
+	pattern = "neotest-output",
+	callback = function(args)
+		local wins = vim.fn.win_findbuf(args.buf)
+		if wins[1] then
+			vim.defer_fn(function()
+				center_float(wins[1])
+			end, 50)
+		end
 	end,
-}
+})
+vim.api.nvim_create_autocmd("FileType", {
+	pattern = "neotest-summary",
+	callback = function()
+		style_summary_window(vim.api.nvim_get_current_win())
+	end,
+})
+vim.api.nvim_create_autocmd("ColorScheme", {
+	callback = function()
+		for _, win in ipairs(vim.api.nvim_list_wins()) do
+			if vim.bo[vim.api.nvim_win_get_buf(win)].filetype == "neotest-summary" then
+				style_summary_window(win)
+			end
+		end
+	end,
+})
+
+local map = vim.keymap.set
+map("n", "<leader>tt", function()
+	run_and_show()
+end, { desc = "Run nearest test" })
+map("n", "<leader>tf", function()
+	run_and_show(vim.fn.expand("%"))
+end, { desc = "Run current test file" })
+map("n", "<leader>ta", function()
+	run_and_show(vim.fn.getcwd())
+end, { desc = "Run all tests" })
+map("n", "<leader>ts", function()
+	neotest().run.stop()
+end, { desc = "Stop nearest test" })
+map("n", "<leader>to", function()
+	neotest().output.open({ last_run = true, enter = true, auto_close = true })
+end, { desc = "Show last test output (centered float)" })
+map("n", "<leader>tp", function()
+	neotest().output_panel.toggle()
+end, { desc = "Toggle output panel" })
+map("n", "<leader>tS", function()
+	neotest().summary.toggle()
+end, { desc = "Toggle test summary" })
+map("n", "<leader>tw", function()
+	neotest().watch.toggle(vim.fn.expand("%"))
+end, { desc = "Watch current test file" })

@@ -7,18 +7,17 @@ vim.opt.tabstop = 2
 vim.opt.softtabstop = 2
 vim.opt.shiftwidth = 2 --tab size
 
-vim.o.cursorline = true
+vim.o.cursorline = false
 vim.o.number = true
 vim.o.relativenumber = true
 vim.o.mouse = "a"
 
 vim.opt.swapfile = false
 
-vim.o.showmode = false -- dont show the mode since its in the statusline -> if no lualine then make true
+vim.o.showmode = true -- dont show the mode since its in the statusline -> if no lualine then make true
 vim.opt.fillchars = { eob = " " }
 
--- hand the bottom region (cmdline + messages) to noice, single global statusline (lualine)
-vim.opt.cmdheight = 0
+vim.opt.cmdheight = 1
 vim.opt.laststatus = 3
 
 -- os and vim use same clipboard
@@ -35,7 +34,7 @@ vim.o.undofile = true
 vim.o.ignorecase = true
 vim.o.smartcase = true
 
-vim.o.signcolumn = "yes"
+vim.o.signcolumn = "no"
 
 vim.o.updatetime = 250
 vim.o.timeoutlen = 300
@@ -45,8 +44,8 @@ vim.o.inccommand = "split" -- previews while making big multi line edits -> -- o
 vim.o.splitright = true
 vim.o.splitbelow = true
 
--- Minimal number of screen lines to keep above and below the cursor.
-vim.o.scrolloff = 8
+vim.o.scrolloff = 8 -- Minimal number of screen lines to keep above and below the cursor.
+
 
 vim.o.confirm = true
 
@@ -70,3 +69,4 @@ vim.diagnostic.config({
 		end,
 	},
 })
+

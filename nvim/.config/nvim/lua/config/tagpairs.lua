@@ -1,6 +1,3 @@
--- True when the cursor sits between a matching open/close tag pair, e.g. <script>|</script>,
--- in an html-like buffer. Used by the <CR> mappings (mini.lua, completions.lua) to expand
--- the pair onto three lines with the cursor indented in the middle, like VS Code / Zed.
 local M = {}
 
 local filetypes = { html = true, svelte = true, vue = true, astro = true }
@@ -16,12 +13,6 @@ function M.cursor_between_tags()
 	return opening ~= nil and closing ~= nil and opening:lower() == closing:lower()
 end
 
--- <div class="x">|</div>  ->  <div class="x">
---                                 |          (one indent deeper than the tag line)
---                               </div>
--- Done with the API rather than <CR><Esc>O because treesitter gives the raw
--- contents of <script>/<style> no indent at all. Scheduled so it can be called
--- from expr mappings, where editing the buffer directly is not allowed.
 function M.expand()
 	vim.schedule(function()
 		local cursor = vim.api.nvim_win_get_cursor(0)

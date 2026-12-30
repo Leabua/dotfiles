@@ -1,7 +1,7 @@
-vim.loader.enable() -- first, so every later require is cached
-
-require("config.options")
+vim.loader.enable()
+require("config.options") -- must be first: sets the leader key
 require("config.theme").setup()
-require("config.lazy")
+require("config.ui")
+require("config.pack")
 require("config.autocmds")
 require("config.keymaps")

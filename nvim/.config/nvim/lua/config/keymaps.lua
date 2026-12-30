@@ -54,12 +54,8 @@ keymap("n", "<leader>ba", "<cmd>%bd|e#|bd#<cr>", { desc = "Close all other buffe
 -- close current  buffers
 keymap("n", "<leader>bd", "<cmd>bd<cr>", { desc = "Close current bugger" })
 
--- herdr-app (desktop): splits as panes over RPC, see lua/config/herdr.lua
-require("config.herdr")
 
--- Smart pane navigation: alt+h/j/k/l move between nvim splits, tmux panes
--- and herdr panes.
-local herdr_dir = { h = "left", j = "down", k = "up", l = "right" }
+-- alt+h/j/k/l move between nvim splits and tmux panes
 local tmux_dir = { h = "L", j = "D", k = "U", l = "R" }
 local tmux_edge = { h = "pane_at_left", j = "pane_at_bottom", k = "pane_at_top", l = "pane_at_right" }
 
@@ -71,28 +67,12 @@ local function tmux_can_move(dir)
 	return vim.trim(at_edge) == "0"
 end
 
-local function herdr_nav(dir)
-	local before = vim.fn.winnr()
-	vim.cmd("wincmd " .. dir)
-	if vim.fn.winnr() ~= before then
-		return
-	end
-
-	if tmux_can_move(dir) then
-		vim.fn.system({ "tmux", "select-pane", "-" .. tmux_dir[dir] })
-		return
-	end
-
-	if vim.env.HC_TERMINAL_ID then
-		-- herdr desktop (herdr-app): its vimnav mod sent us this key
-		vim.fn.jobstart({ "herdr-app", "do", "pane.go", "--direction", herdr_dir[dir] })
-	else
-		vim.fn.system({ "herdr", "pane", "focus", "--direction", herdr_dir[dir], "--current" })
-	end
-end
-
-for _, dir in ipairs({ "h", "j", "k", "l" }) do
+for dir, flag in pairs(tmux_dir) do
 	keymap("n", "<A-" .. dir .. ">", function()
-		herdr_nav(dir)
-	end, { silent = true, desc = "Navigate split/tmux/herdr pane " .. dir })
+		local before = vim.fn.winnr()
+		vim.cmd.wincmd(dir)
+		if vim.fn.winnr() == before and tmux_can_move(dir) then
+			vim.fn.system({ "tmux", "select-pane", "-" .. flag })
+		end
+	end, { silent = true, desc = "Navigate split/tmux pane " .. dir })
 end
